@@ -471,8 +471,8 @@
         function shipH() { return Math.min(view.ih * 0.105, view.viewW * 0.062); }
         function shipW() { return shipH() * 1.42; }
         function floorY() { return view.iy1 - shipH() / 2; }
-        function ceilY() { return view.iy0 + shipH() / 2; }
-        function starR() { return view.ih * 0.048; }
+        function ceilY() { return view.iy0 + shipH() / 2 + shipH() * 0.12; }
+        function starR() { return Math.min(view.ih * 0.048, shipH() * 0.75); }
         function gateX() { return SHIP_X * view.viewW + speed * L.dur; }
         function shipWorldX() { return worldX + SHIP_X * view.viewW; }
 
@@ -505,7 +505,11 @@
                     }
                 }
             }
-            stars = L.stars.map(function (st) { return { at: st.at, y: view.iy0 + st.y * view.ih, taken: false }; });
+            stars = L.stars.map(function (st) {
+                var d = Math.min(Math.min(st.y, 1 - st.y) * view.ih, shipH() * 0.9);
+                d = Math.max(d, shipH() * 0.45);
+                return { at: st.at, y: st.y < 0.5 ? view.iy0 + d : view.iy1 - d, taken: false };
+            });
             boss = L.boss == null ? null : {
                 kind: L.boss, def: BOSSES[L.boss], hp: BOSSES[L.boss].hp, max: BOSSES[L.boss].hp,
                 phase: 'idle', pt: 0, coreY: view.iy0 + view.ih / 2,
@@ -941,8 +945,13 @@
             openMenu();
         }
 
+        var lastKeyAt = 0;
         function onKey(e) {
             var k = e.key;
+            if (e.repeat) return;                       // OS key repeat is not a new press
+            var nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+            if (nowMs - lastKeyAt < 60) return;         // one physical press, one flip
+            lastKeyAt = nowMs;
             if (k === ' ' || k === 'Spacebar' || k === 'ArrowUp' || k === 'ArrowDown' || k === 'w' || k === 'W' || k === 'Enter') {
                 if (e.cancelable) e.preventDefault();
                 if (state === 'menu') { startLevel(0); return; }
@@ -1037,7 +1046,7 @@
                     if (st.taken) continue;
                     var dx = speed * st.at - worldX;
                     var dy = st.y - ship.y;
-                    var reach = starR() + shipH() * 0.55;
+                    var reach = starR() + shipH() * 0.62;
                     if (dx * dx + dy * dy < reach * reach) {
                         st.taken = true;
                         ship.happy = 0.45;
@@ -1182,6 +1191,7 @@
             if (b.hp <= 0) {
                 b.phase = 'dying'; b.pt = 0;
                 burst(bossBodyX() + worldX, bossBodyY(), 30, '#ffd9a0', 1);
+                bossBar.classList.remove('on');
                 sfxBossDown();
             } else {
                 b.phase = 'recover'; b.pt = 0;
@@ -1852,6 +1862,11 @@
                             return null;
                         })(),
                         star: stars.length ? { at: stars[0].at, y: L.stars[0].y } : { at: 0, y: 0 },
+                        geo: {
+                            ih: view.ih, shipH: shipH(), starR: starR(), reach: starR() + shipH() * 0.62,
+                            floorY: floorY(), ceilY: ceilY(), iy0: view.iy0, iy1: view.iy1,
+                            stars: stars.map(function (st) { return { at: st.at, y: st.y }; })
+                        },
                         boss: boss ? {
                             phase: boss.phase, pt: boss.pt, hp: boss.hp, max: boss.max,
                             slamSide: boss.slamSide, coreSide: boss.coreSide, hitLock: boss.hitLock
@@ -1871,6 +1886,8 @@
                     showPanel(null);
                 },
                 mode: function () { return mode; },
+                bossHp: function (n) { if (boss) { boss.hp = n; bossFill.style.width = Math.max(0, (boss.hp / boss.max) * 100) + '%'; } },
+                bossBar: function () { return getComputedStyle(bossBar).display; },
                 progress: function () { return progress; },
                 unlockAll: function () {
                     for (var w = 0; w < WORLDS.length; w++) for (var i = 0; i < PER_WORLD; i++) progress.cleared[keyOf(w, i)] = 1;
