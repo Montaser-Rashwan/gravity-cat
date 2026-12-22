@@ -635,6 +635,7 @@
         var ghostRec = [], ghostAcc = 0;
         var challenge = null, challengeTarget = 0;
         var dailyRun = null, dailyPending = false, dailyWon = false;
+        var lastWin = null, lastDeath = null;   // stored results, so a language change can rebuild the panels
         var endless = null;
         var endingT = 0;
         var endingShown = false;
@@ -884,7 +885,8 @@
             rotateHint.textContent = T('rotate');
             langBtn.textContent = T('langBtn');
             langBtn2.textContent = T('langBtn');
-            deadLine.textContent = T('deadLine');
+            renderDead();
+            if (state === 'won') renderWin();
             refreshStart();
             if (state === 'levels') buildGrid();
         }
@@ -1975,10 +1977,11 @@
                 var sc = Math.round(runT * 10) / 10;
                 var pb = progress.endless || 0;
                 if (sc > pb) { progress.endless = sc; save(); }
-                deadLine.textContent = fill('lasted', { s: sc.toFixed(1), b: Math.max(pb, sc).toFixed(1) });
+                lastDeath = { endless: true, score: sc.toFixed(1), best: Math.max(pb, sc).toFixed(1) };
             } else {
-                deadLine.textContent = T('deadLine');
+                lastDeath = { endless: false };
             }
+            renderDead();
             deadPanel.classList.add('on');
             hud.style.display = '';
         }
@@ -2038,27 +2041,41 @@
             }
             save();
             updateHudStars();
-            if (wasDaily) {                        // a daily is its own thing: date and score, no level framing
-                dailyWon = true;
-                winTitle.textContent = fill('dailyWinTitle', { d: dailyKey });
-                winLine.textContent = fill('dailyWinLine', { n: got, t: now.toFixed(1) });
-                shareBtn.style.display = 'none';
-                winPanel.classList.add('on');
-                blip(660);
-                setTimeout(function () { blip(990); }, 90);
-                return;
-            }
-            shareBtn.style.display = '';
-            var worldDone = levelIndex + 1 >= PER_WORLD;
-            if (L.boss != null) winTitle.textContent = fill('bossCleared', { b: bname(L.boss) });
-            else winTitle.textContent = worldDone
-                ? (worldIdx + 1 < WORLDS.length ? fill('worldCleared', { w: wname(worldIdx) }) : T('allCleared'))
-                : fill('levelCleared', { n: levelIndex + 1 });
-            var timeTxt = fill('time', { t: now.toFixed(1) }) + (prevBest && prevBest < now ? ' · ' + fill('best', { t: prevBest.toFixed(1) }) : '');
-            winLine.textContent = fill('starsLine', { n: got, t: timeTxt });
+            if (wasDaily) dailyWon = true;
+            lastWin = {
+                daily: wasDaily, key: dailyKey, got: got, time: now.toFixed(1), nowVal: now, prevBest: prevBest,
+                boss: L.boss == null ? null : L.boss, world: worldIdx, level: levelIndex,
+                worldDone: levelIndex + 1 >= PER_WORLD, lastWorld: worldIdx + 1 >= WORLDS.length
+            };
+            renderWin();
             winPanel.classList.add('on');
             blip(660);
             setTimeout(function () { blip(990); }, 90);
+        }
+
+        /* The win banner is rebuilt from the stored result, so a language change
+           while it is on screen rewrites every line instead of half of them. */
+        function renderWin() {
+            if (!lastWin) return;
+            var w = lastWin;
+            shareBtn.style.display = w.daily ? 'none' : '';
+            if (w.daily) {
+                winTitle.textContent = fill('dailyWinTitle', { d: w.key });
+                winLine.textContent = fill('dailyWinLine', { n: w.got, t: w.time });
+                return;
+            }
+            if (w.boss != null) winTitle.textContent = fill('bossCleared', { b: bname(w.boss) });
+            else winTitle.textContent = w.worldDone
+                ? (w.lastWorld ? T('allCleared') : fill('worldCleared', { w: wname(w.world) }))
+                : fill('levelCleared', { n: w.level + 1 });
+            var timeTxt = fill('time', { t: w.time }) + (w.prevBest && w.prevBest < w.nowVal ? ' · ' + fill('best', { t: w.prevBest.toFixed(1) }) : '');
+            winLine.textContent = fill('starsLine', { n: w.got, t: timeTxt });
+        }
+
+        function renderDead() {
+            deadLine.textContent = (lastDeath && lastDeath.endless)
+                ? fill('lasted', { s: lastDeath.score, b: lastDeath.best })
+                : T('deadLine');
         }
 
         /* ---------- draw ---------- */
