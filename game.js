@@ -88,7 +88,7 @@
         '.gf-root{position:relative;overflow:hidden;background:#0f1720;color:#e9eef3;',
         'font-family:"Segoe UI","Noto Kufi Arabic","Noto Sans Arabic","Cairo",Tahoma,system-ui,sans-serif;',
         'direction:rtl;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;',
-        'touch-action:none;outline:none;isolation:isolate}',
+        'outline:none;isolation:isolate}',
         '.gf-root.gf-en{direction:ltr}',
         '.gf-root.gf-en .gf-hud{direction:ltr}',
         '.gf-vol{display:flex;align-items:center;gap:10px;justify-content:space-between;width:100%;max-width:280px;',
@@ -103,7 +103,11 @@
         '.gf-root.gf-rm .gf-panel{transition:none}',
         '.gf-root.gf-rm .gf-toast{transition:none}',
         '.gf-medalgrid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px;margin:0 auto;',
-        'max-height:46vh;overflow:auto}',
+        'max-height:46vh;overflow:auto;scrollbar-width:thin;scrollbar-color:#3c4f61 rgba(255,255,255,.06)}',
+        '.gf-medalgrid::-webkit-scrollbar{width:9px;height:9px}',
+        '.gf-medalgrid::-webkit-scrollbar-track{background:rgba(255,255,255,.06);border-radius:99px}',
+        '.gf-medalgrid::-webkit-scrollbar-thumb{background:#3c4f61;border-radius:99px;border:2px solid #0a1017}',
+        '.gf-medalgrid::-webkit-scrollbar-thumb:hover{background:#4d6478}',
         '.gf-medal{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:12px;font-size:12px;',
         'border:1px solid rgba(255,255,255,.1);background:rgba(14,20,28,.55);opacity:.5}',
         '.gf-medal.got{opacity:1;border-color:rgba(242,207,135,.5)}',
@@ -128,7 +132,7 @@
         'border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden;display:none;z-index:3;pointer-events:none}',
         '.gf-bossbar.on{display:block}',
         '.gf-bossfill{height:100%;width:100%;background:linear-gradient(90deg,#f0b877,#e88f6b);transition:width .18s ease}',
-        '.gf-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}',
+        '.gf-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}',
         '.gf-ui{position:absolute;inset:0;pointer-events:none}',
         '.gf-hud{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;',
         'gap:8px;padding:10px 12px;font-size:13px;color:#a8bcca;letter-spacing:.02em;',
@@ -139,7 +143,13 @@
         '.gf-menu{pointer-events:auto;border:1px solid rgba(147,167,184,.28);background:rgba(15,23,32,.55);',
         'color:#b9c9d6;border-radius:999px;min-height:34px;padding:4px 14px;font:inherit;font-size:12px;cursor:pointer}',
         '.gf-panel{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;',
-        'gap:10px;padding:16px;text-align:center;background:rgba(9,15,21,.86);pointer-events:auto;overflow:auto}',
+        'justify-content:safe center;gap:10px;padding:16px;text-align:center;background:#0a1017;pointer-events:auto;',
+        'overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;',
+        'scrollbar-color:#3c4f61 rgba(255,255,255,.06)}',
+        '.gf-panel::-webkit-scrollbar{width:9px;height:9px}',
+        '.gf-panel::-webkit-scrollbar-track{background:rgba(255,255,255,.06);border-radius:99px}',
+        '.gf-panel::-webkit-scrollbar-thumb{background:#3c4f61;border-radius:99px;border:2px solid #0a1017}',
+        '.gf-panel::-webkit-scrollbar-thumb:hover{background:#4d6478}',
         '.gf-panel.on{display:flex}',
         '.gf-pause.on{display:grid;grid-template-columns:auto auto;gap:9px 26px;align-items:start;justify-content:center;align-content:safe center}',
         '.gf-pause{padding:14px 18px}',
@@ -153,7 +163,7 @@
         '.gf-root.gf-lg .gf-pause .gf-btn{padding:5px 14px;font-size:14px}',
         '.gf-pause .gf-h2-pause{font-size:16px;margin:0}.gf-pause .gf-vol{font-size:12px}}',
         '.gf-panel.gf-banner{top:auto;bottom:0;height:auto;justify-content:flex-end;gap:4px;padding:26px 16px 16px;',
-        'background:linear-gradient(to top,rgba(9,15,21,.94) 42%,rgba(9,15,21,0))}',
+        'background:linear-gradient(to top,#0a1017 58%,rgba(10,16,23,.975) 84%,rgba(10,16,23,.93))}',
         '.gf-panel.gf-banner .gf-big{font-size:clamp(18px,4.6vw,26px)}',
         '.gf-kicker{font-size:12px;letter-spacing:.16em;color:#7d93a6;margin:0}',
         '.gf-title{margin:0;font-size:clamp(26px,8vw,46px);font-weight:700;letter-spacing:.01em;line-height:1.1;',
@@ -189,6 +199,34 @@
         '.gf-root.gf-short .gf-hud{padding:5px 10px;font-size:11px}',
         '.gf-root.gf-short .gf-menu{min-height:26px;padding:2px 10px;font-size:11px}',
         '.gf-root.gf-short .gf-hud .gf-star{font-size:13px}',
+        '@media (max-height:430px){',
+        '.gf-panel{gap:5px;padding:8px 12px}',
+        '.gf-kicker{display:none}',
+        '.gf-title{font-size:clamp(18px,4.2vw,25px)}',
+        '.gf-sub{font-size:11px;line-height:1.45;max-width:58ch}',
+        '.gf-hint{font-size:10px}',
+        '.gf-btn{min-height:34px;font-size:13px;padding:0 16px}',
+        '.gf-big{font-size:clamp(15px,3.4vw,20px)}',
+        '.gf-line{font-size:11px}',
+        '.gf-tabs{gap:4px}',
+        '.gf-tab{min-width:34px;min-height:26px;font-size:11px}',
+        '.gf-grid{grid-template-columns:repeat(6,1fr);gap:5px;width:min(520px,100%)}',
+        '.gf-cell{min-height:30px;font-size:12px;border-radius:10px;padding:2px}',
+        '.gf-cell small{font-size:9px}',
+        '.gf-cell .gf-star{font-size:9px}',
+        '.gf-skincards{gap:6px;max-width:600px}',
+        '.gf-skin{padding:5px 7px;border-radius:10px}',
+        '.gf-skincv{width:42px;height:42px}',
+        '.gf-skinnm{font-size:11px}',
+        '.gf-skin small{font-size:9px}',
+        '.gf-medalgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-width:640px;',
+        'max-height:none;font-size:10px}',
+        '.gf-medal{padding:3px 6px;font-size:10px;gap:4px;border-radius:9px}',
+        '.gf-medalDot{font-size:10px}',
+        '.gf-medal small{font-size:9px}',
+        '.gf-url{font-size:10px;padding:6px 8px}',
+        '.gf-toast{font-size:11px;padding:5px 10px}',
+        '}',
         '.gf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
     ].join('');
 
@@ -234,24 +272,25 @@
         /* ---------- language ---------- */
         var STR = {
             ar: {
-                kicker: 'ثلاث عالمات · 36 مستوى', title: 'قلب الجاذبية',
+                kicker: 'ثلاث عوالم · 36 مستوى', title: 'قلب الجاذبية',
                 sub: 'القطة بتجري لوحدها. دوس في أي مكان — أو اضغط مسافة — فتقلب الجاذبية بين أرض النفق وسقفه.',
                 hint: 'لمسة واحدة لكل قلب', start: 'ابدأ', cont: 'كمّل', endless: 'وضع ما لا نهاية',
                 levels: 'اختيار المستوى', menu: 'القائمة', back: 'رجوع', pause: 'وقفة', resume: 'كمّل',
                 retry: 'إعادة المستوى', reset: 'إعادة من الأول', armed: 'متأكد؟ دوس تاني',
                 dead: 'خبطة', deadLine: 'دوس في أي مكان للإعادة',
                 rotate: 'لف الموبايل أفقي عشان تشوف أوسع',
-                world: 'العالم', level: 'مستوى', locked: 'مقفول', sec: 'ث', starsOf: 'نجمة من',
-                levelCleared: 'خلصت المستوى {n}', worldCleared: 'خلصت {w}', allCleared: 'خلصت كل العالمات',
+                world: 'العالم', level: 'مستوى', locked: 'مقفول', sec: 'ث',
+                levelCleared: 'خلصت المستوى {n}', worldCleared: 'خلصت {w}', allCleared: 'خلصت كل العوالم',
                 bossCleared: 'خلصت {b}', time: 'الوقت {t}ث', best: 'أفضل {t}ث', tapGo: 'دوس للمتابعة',
                 starsLine: '{n} من 3 نجوم · {t} — دوس للمتابعة', bestShort: 'أفضل {t}ث',
                 lasted: 'صمدت {s}ث · أفضل {b}ث',
-                endTitle: 'النهاية', endL1: 'قلب الجاذبية وصل لآخر العالمات.', endL2: 'شكرًا يا منتصِر على اللعب.',
+                endTitle: 'النهاية', endL1: 'قلب الجاذبية وصل لآخر العوالم.', endL2: 'شكرًا يا منتصِر على اللعب.',
                 langBtn: 'English', challenge: 'تحدي', chalLine: 'اكسر رقمه: {t}ث',
                 shareBtn: 'تحدي صاحبك', shareNote: 'انسخ الرابط وابعتهوله', startChallenge: 'ابدأ التحدي',
                 daily: 'تحدي اليوم', dailyBest: 'أفضل {t}ث', dailyDone: 'سجلت {t}ث · تقدر تلعب تاني بدون ما يتغير',
                 dailyLeft: 'باقي {h}:{m}', dailyFresh: 'مفيش نتيجة لسه · أول مرة تخلص بتحسب',
-                skins: 'الملابس', skinLocked: 'محتاج {n} نجمة', skinOn: 'مختار', skinPick: 'اختار',
+                dailyWinTitle: 'تحدي اليوم · {d}', dailyWinLine: '{n} من 3 نجوم · الوقت {t}ث',
+                skins: 'الملابس', skinLocked: 'محتاج {n} {u}', skinOn: 'مختار', skinPick: 'اختار',
                 music: 'الموسيقى', sfx: 'الأصوات', mute: 'كتم الصوت', unmute: 'شغل الصوت',
                 medals: 'الإنجازات', medGot: 'خلصتها', medLock: 'لسه', medNone: 'مفيش ميداليات لسه',
                 access: 'الوصول', cb: 'ألوان واضحة', rm: 'حركة أقل', lg: 'خط أكبر'
@@ -264,7 +303,7 @@
                 retry: 'Retry level', reset: 'Reset progress', armed: 'Sure? Tap again',
                 dead: 'Crash', deadLine: 'Tap anywhere to retry',
                 rotate: 'Rotate your phone to landscape for a wider view',
-                world: 'World', level: 'level', locked: 'Locked', sec: 's', starsOf: 'stars of',
+                world: 'World', level: 'level', locked: 'Locked', sec: 's',
                 levelCleared: 'Level {n} cleared', worldCleared: '{w} cleared', allCleared: 'All worlds cleared',
                 bossCleared: '{b} defeated', time: 'time {t}s', best: 'best {t}s', tapGo: 'tap to continue',
                 starsLine: '{n} of 3 stars · {t} — tap to continue', bestShort: 'Best {t}s',
@@ -274,7 +313,8 @@
                 shareBtn: 'Challenge a friend', shareNote: 'Copy the link and send it', startChallenge: 'Start challenge',
                 daily: 'Daily challenge', dailyBest: 'Best {t}s', dailyDone: 'You scored {t}s · replays do not change it',
                 dailyLeft: '{h}:{m} left', dailyFresh: 'No score yet · your first clear counts',
-                skins: 'Skins', skinLocked: 'Needs {n} stars', skinOn: 'Equipped', skinPick: 'Pick',
+                dailyWinTitle: 'Daily challenge · {d}', dailyWinLine: '{n} of 3 stars · time {t}s',
+                skins: 'Skins', skinLocked: 'Needs {n} {u}', skinOn: 'Equipped', skinPick: 'Pick',
                 music: 'Music', sfx: 'Sound', mute: 'Mute', unmute: 'Unmute',
                 medals: 'Achievements', medGot: 'Earned', medLock: 'Locked', medNone: 'No medals yet',
                 access: 'Accessibility', cb: 'Colour-blind mode', rm: 'Reduced motion', lg: 'Larger text'
@@ -302,6 +342,13 @@
             var out = T(k);
             for (var key in map) if (Object.prototype.hasOwnProperty.call(map, key)) out = out.split('{' + key + '}').join(map[key]);
             return out;
+        }
+        /* Arabic counts stars in three shapes: 1 نجمة, 2 نجمتين, 3-10 نجوم, 11+ نجمة. */
+        function starsUnit(n) {
+            if (lang !== 'ar') return n === 1 ? 'star' : 'stars';
+            if (n === 1) return 'نجمة';
+            if (n === 2) return 'نجمتين';
+            return (n >= 3 && n <= 10) ? 'نجوم' : 'نجمة';
         }
         if (progress.v !== 2) {
             var oldStars = progress.stars || {};
@@ -582,7 +629,7 @@
         var ghostArr = null;         // best run of this level, 10 samples per second
         var ghostRec = [], ghostAcc = 0;
         var challenge = null, challengeTarget = 0;
-        var dailyRun = null, dailyPending = false;
+        var dailyRun = null, dailyPending = false, dailyWon = false;
         var endless = null;
         var endingT = 0;
         var endingShown = false;
@@ -632,6 +679,7 @@
         function shipWorldX() { return worldX + SHIP_X * view.viewW; }
 
         function startLevel(w, i) {
+            dailyWon = false;
             mode = 'level';
             endless = null;
             worldIdx = w;
@@ -787,6 +835,7 @@
             root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
             root.classList.toggle('gf-en', lang === 'en');
             var set = function (sel, txt) { var e = root.querySelector(sel); if (e) e.textContent = txt; };
+            try { document.title = T('title'); } catch (e) { /* ignore */ }
             set('.gf-kicker', T('kicker'));
             set('.gf-title', T('title'));
             set('.gf-sub', T('sub'));
@@ -901,6 +950,7 @@
 
         function startDaily() {
             var info = dailyInfo();
+            dailyWon = false;
             dailyRun = info.key;
             dailyPending = true;
             startLevel(0, 0);
@@ -954,7 +1004,7 @@
                 card.appendChild(el('span', 'gf-skinnm', lang === 'ar' ? sk.ar : sk.en));
                 card.appendChild(el('small', null, unlocked
                     ? ((progress.skin || 0) === sk.id ? T('skinOn') : T('skinPick'))
-                    : fill('skinLocked', { n: sk.need })));
+                    : fill('skinLocked', { n: sk.need, u: starsUnit(sk.need) })));
                 card.addEventListener('click', function () {
                     if (!unlocked) return;
                     progress.skin = sk.id;
@@ -1002,7 +1052,7 @@
                 card.appendChild(el('small', null, m.got ? T('medGot') : T('medLock')));
                 medalsGrid.appendChild(card);
             });
-            medalsLine.textContent = got + ' / ' + list.length;
+            medalsLine.textContent = got + '/' + list.length;
         }
 
         function openMedals() {
@@ -1017,6 +1067,50 @@
             buildSkins();
         }
 
+        function b64uEnc(bytes) {
+            var s2 = '';
+            for (var i = 0; i < bytes.length; i++) s2 += String.fromCharCode(bytes[i]);
+            return btoa(s2).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+        function b64uDec(str) {
+            var s2 = String(str).replace(/-/g, '+').replace(/_/g, '/');
+            while (s2.length % 4) s2 += '=';
+            var bin = atob(s2), out = [];
+            for (var i = 0; i < bin.length; i++) out.push(bin.charCodeAt(i));
+            return out;
+        }
+        /* One short id carries the level, the target time and the ghost, run-length coded:
+           1 version | 1 level | 2 tenths | 2 sample count | (value, run) pairs. */
+        function encodeChallenge(w, li, best, ghost) {
+            var bytes = [1, w * PER_WORLD + li];
+            var tenths = Math.max(0, Math.min(65535, Math.round((best || 0) * 10)));
+            bytes.push((tenths >> 8) & 255, tenths & 255);
+            var g = String(ghost || ''), n = Math.min(g.length, 1200), p = 0;
+            bytes.push((n >> 8) & 255, n & 255);
+            while (p < n) {
+                var v = g.charCodeAt(p) & 255, run = 1;
+                while (p + run < n && run < 255 && (g.charCodeAt(p + run) & 255) === v) run++;
+                bytes.push(v, run);
+                p += run;
+            }
+            return b64uEnc(bytes);
+        }
+        function decodeChallenge(id) {
+            var b = b64uDec(id);
+            if (!b || b.length < 6 || b[0] !== 1) return null;
+            var li = b[1];
+            if (!(li >= 0 && li < LEVELS.length)) return null;
+            var tenths = (b[2] << 8) | b[3];
+            var n = (b[4] << 8) | b[5];
+            var out = '', p = 6;
+            while (p + 1 < b.length && out.length < n) {
+                var v = b[p], run = b[p + 1] || 1;
+                p += 2;
+                for (var k = 0; k < run && out.length < n; k++) out += String.fromCharCode(v);
+            }
+            return { w: Math.floor(li / PER_WORLD), i: li % PER_WORLD, best: tenths / 10, ghost: out || null };
+        }
+
         function parseChallenge() {
             try {
                 var q = String(location.search || '').replace(/^\?/, '');
@@ -1026,7 +1120,8 @@
                     var kv = parts[i].split('=');
                     if (kv.length === 2) o[kv[0]] = decodeURIComponent(kv[1]);
                 }
-                if (!o.c) return null;
+                if (o.r) return decodeChallenge(o.r);      // short id
+                if (!o.c) return null;                     // long links from before still parse
                 var m = /^([0-9])-([0-9]{1,2})$/.exec(o.c);
                 if (!m) return null;
                 var w = parseInt(m[1], 10), li = parseInt(m[2], 10);
@@ -1043,8 +1138,7 @@
             var best = progress.best[k] || 0;
             var g = (progress.ghost && progress.ghost[k]) || '';
             var base = location.origin + location.pathname;
-            return base + '?c=' + worldIdx + '-' + levelIndex + '&b=' + encodeURIComponent(best.toFixed(1)) +
-                (g ? '&g=' + encodeURIComponent(g) : '');
+            return base + '?r=' + encodeChallenge(worldIdx, levelIndex, best, g);
         }
 
         function openChallengePanel(mode2) {
@@ -1119,15 +1213,18 @@
                     grid.appendChild(b);
                 })(i);
             }
-            worldName.textContent = wname(selWorld) + ' · ' + totalStars() + ' ' + T('starsOf') + ' ' + (PER_WORLD * 3 * WORLDS.length);
+            var totStars = totalStars(), allStars = PER_WORLD * 3 * WORLDS.length;
+            worldName.textContent = wname(selWorld) + ' · ' + totStars + ' ' + starsUnit(totStars) +
+                (lang === 'ar' ? ' من ' : ' of ') + allStars;
             var mlist = medals().filter(function (m) { return m.id.slice(-1) === String(selWorld); });
             var gotM = mlist.filter(function (m) { return m.got; }).length;
             worldMedals.textContent = T('medals') + ': ' + gotM + '/' + mlist.length;
         }
 
-        function openMenu() {
+        /* openMenu(w) shows world w; without an argument it shows the level just played. */
+        function openMenu(w) {
             state = 'levels';
-            selWorld = worldIdx;
+            selWorld = (typeof w === 'number' && w >= 0 && w < WORLDS.length) ? w : worldIdx;
             buildGrid();
             showPanel('levels');
         }
@@ -1433,9 +1530,9 @@
         }
 
         function afterWin() {
+            if (dailyWon) { dailyWon = false; openDaily(); return; }
             if (levelIndex + 1 < PER_WORLD) { startLevel(worldIdx, levelIndex + 1); return; }
-            if (worldIdx + 1 < WORLDS.length) { selWorld = worldIdx + 1; openMenu(); return; }
-            openMenu();
+            openMenu(worldIdx + 1 < WORLDS.length ? worldIdx + 1 : worldIdx);
         }
 
         var lastKeyAt = 0;
@@ -1894,6 +1991,7 @@
             var now = Math.round(runT * 10) / 10;
             var prevBest = progress.best[k];
             var wasDaily = !!dailyRun;
+            var dailyKey = dailyRun;
             if (!wasDaily) {                       // a daily run must never touch level progress
                 var arr = levelStars(worldIdx, levelIndex).slice();
                 for (var i = 0; i < got; i++) arr[i] = true;
@@ -1934,6 +2032,17 @@
             }
             save();
             updateHudStars();
+            if (wasDaily) {                        // a daily is its own thing: date and score, no level framing
+                dailyWon = true;
+                winTitle.textContent = fill('dailyWinTitle', { d: dailyKey });
+                winLine.textContent = fill('dailyWinLine', { n: got, t: now.toFixed(1) });
+                shareBtn.style.display = 'none';
+                winPanel.classList.add('on');
+                blip(660);
+                setTimeout(function () { blip(990); }, 90);
+                return;
+            }
+            shareBtn.style.display = '';
             var worldDone = levelIndex + 1 >= PER_WORLD;
             if (L.boss != null) winTitle.textContent = fill('bossCleared', { b: bname(L.boss) });
             else winTitle.textContent = worldDone
