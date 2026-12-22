@@ -210,7 +210,9 @@
                 lasted: 'صمدت {s}ث · أفضل {b}ث',
                 endTitle: 'النهاية', endL1: 'قلب الجاذبية وصل لآخر العالمات.', endL2: 'شكرًا يا منتصِر على اللعب.',
                 langBtn: 'English', challenge: 'تحدي', chalLine: 'اكسر رقمه: {t}ث',
-                shareBtn: 'تحدي صاحبك', shareNote: 'انسخ الرابط وابعتهوله', startChallenge: 'ابدأ التحدي'
+                shareBtn: 'تحدي صاحبك', shareNote: 'انسخ الرابط وابعتهوله', startChallenge: 'ابدأ التحدي',
+                daily: 'تحدي اليوم', dailyBest: 'أفضل {t}ث', dailyDone: 'سجلت {t}ث · تقدر تلعب تاني بدون ما يتغير',
+                dailyLeft: 'باقي {h}:{m}', dailyFresh: 'مفيش نتيجة لسه · أول مرة تخلص بتحسب'
             },
             en: {
                 kicker: 'Three worlds · 36 levels', title: 'Gravity Flip',
@@ -227,7 +229,9 @@
                 lasted: 'You lasted {s}s · best {b}s',
                 endTitle: 'The end', endL1: 'Gravity Flip reached the last world.', endL2: 'Thanks for playing, Montaser.',
                 langBtn: 'العربية', challenge: 'Challenge', chalLine: 'Beat their time: {t}s',
-                shareBtn: 'Challenge a friend', shareNote: 'Copy the link and send it', startChallenge: 'Start challenge'
+                shareBtn: 'Challenge a friend', shareNote: 'Copy the link and send it', startChallenge: 'Start challenge',
+                daily: 'Daily challenge', dailyBest: 'Best {t}s', dailyDone: 'You scored {t}s · replays do not change it',
+                dailyLeft: '{h}:{m} left', dailyFresh: 'No score yet · your first clear counts'
             }
         };
         var AR_ZONES = { 'Africa/Cairo': 1, 'Africa/Alexandria': 1, 'Asia/Riyadh': 1, 'Asia/Dubai': 1, 'Asia/Amman': 1,
@@ -323,10 +327,13 @@
         endlessBtn.type = 'button';
         var playBtn = el('button', 'gf-btn', T('start'));
         playBtn.type = 'button';
+        var dailyOpenBtn = el('button', 'gf-btn gf-btn-ghost', T('daily'));
+        dailyOpenBtn.type = 'button';
         var levelsBtn = el('button', 'gf-btn gf-btn-ghost', T('levels'));
         levelsBtn.type = 'button';
         startPanel.appendChild(playBtn);
         startPanel.appendChild(endlessBtn);
+        startPanel.appendChild(dailyOpenBtn);
         startPanel.appendChild(levelsBtn);
         startPanel.appendChild(el('p', 'gf-hint', T('hint')));
         var langBtn = el('button', 'gf-btn gf-btn-ghost gf-lang', T('langBtn'));
@@ -422,6 +429,21 @@
         chalPanel.appendChild(chalBack);
         ui.appendChild(chalPanel);
 
+        var dailyPanel = el('div', 'gf-panel gf-daily');
+        var dailyTitle = el('h2', 'gf-big', T('daily'));
+        dailyPanel.appendChild(dailyTitle);
+        var dailyLine = el('p', 'gf-line', '');
+        dailyPanel.appendChild(dailyLine);
+        var dailyLeft = el('p', 'gf-hint', '');
+        dailyPanel.appendChild(dailyLeft);
+        var dailyBtn = el('button', 'gf-btn', T('start'));
+        dailyBtn.type = 'button';
+        var dailyBack = el('button', 'gf-btn gf-btn-ghost', T('menu'));
+        dailyBack.type = 'button';
+        dailyPanel.appendChild(dailyBtn);
+        dailyPanel.appendChild(dailyBack);
+        ui.appendChild(dailyPanel);
+
         var fadeEl = el('div', 'gf-fade');
         ui.appendChild(fadeEl);
 
@@ -454,6 +476,7 @@
         var ghostArr = null;         // best run of this level, 10 samples per second
         var ghostRec = [], ghostAcc = 0;
         var challenge = null, challengeTarget = 0;
+        var dailyRun = null, dailyPending = false;
         var endless = null;
         var endingT = 0;
         var endingShown = false;
@@ -563,8 +586,7 @@
                 : (L.boss == null ? wname(w) : bname(L.boss));
             hudStar.style.display = L.boss == null ? '' : 'none';
             updateHudStars();
-            progress.current = { w: w, i: i };
-            save();
+            if (!dailyPending) { progress.current = { w: w, i: i }; save(); }
             if (i === 0) showToast(ruleText(w));
             else toastEl.classList.remove('on');
             fadeIn();
@@ -668,6 +690,10 @@
             set('.gf-h2-chal', T('challenge'));
             chalStart.textContent = T('startChallenge');
             chalBack.textContent = T('menu');
+            dailyOpenBtn.textContent = T('daily');
+            dailyBtn.textContent = T('start');
+            dailyBack.textContent = T('menu');
+            dailyTitle.textContent = T('daily');
             menuBtn.textContent = T('menu');
             endlessBtn.textContent = T('endless');
             levelsBtn.textContent = T('levels');
@@ -691,6 +717,86 @@
             progress.lang = lang;
             save();
             applyLang();
+        }
+
+        function dayKey(d) {
+            var m = d.getMonth() + 1, day = d.getDate();
+            return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+        }
+
+        function mulberry32(a) {
+            return function () {
+                a |= 0; a = (a + 0x6D2B79F5) | 0;
+                var t2 = Math.imul(a ^ (a >>> 15), 1 | a);
+                t2 = (t2 + Math.imul(t2 ^ (t2 >>> 7), 61 | t2)) ^ t2;
+                return ((t2 ^ (t2 >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        /* One level per calendar day, generated from the date alone so every player
+           gets the same track and no server is needed. */
+        function buildDaily(seedStr) {
+            var seed = 0;
+            for (var i = 0; i < seedStr.length; i++) seed = (seed * 31 + seedStr.charCodeAt(i)) | 0;
+            var rnd = mulberry32(seed);
+            var obs = [], t2 = 4.2;
+            while (t2 < 27) {
+                obs.push({ at: Math.round(t2 * 100) / 100, len: 0.85 + rnd() * 0.45,
+                    side: rnd() < 0.5 ? 'c' : 'f', h: 0.46 + rnd() * 0.12 });
+                t2 += 2.5 + rnd() * 0.9;
+            }
+            var stars = [];
+            for (var k = 0; k < 3; k++) {
+                stars.push({ at: Math.round((5.5 + k * 8 + rnd() * 3) * 100) / 100, y: rnd() < 0.5 ? 0.12 : 0.88 });
+            }
+            return { dur: Math.round((t2 + 1.4) * 100) / 100, speed: 1.04 + rnd() * 0.22, obs: obs, stars: stars, boss: null };
+        }
+
+        function dailyInfo() {
+            var now2 = new Date();
+            var key = dayKey(now2);
+            var rec = (progress.daily && progress.daily.key === key) ? progress.daily : null;
+            var end = new Date(now2.getFullYear(), now2.getMonth(), now2.getDate() + 1, 0, 0, 0);
+            var leftMs = end - now2;
+            var hh = Math.floor(leftMs / 3600000), mm = Math.floor((leftMs % 3600000) / 60000);
+            return { key: key, rec: rec, h: hh, m: mm };
+        }
+
+        function openDaily() {
+            var info = dailyInfo();
+            state = 'daily';
+            showPanel('daily');
+            setDailyText();
+        }
+
+        function setDailyText() {
+            var info = dailyInfo();
+            dailyTitle.textContent = T('daily');
+            var bestTxt = info.rec ? fill('dailyDone', { t: info.rec.best.toFixed(1) }) : T('dailyFresh');
+            dailyLine.textContent = info.key + ' · ' + bestTxt;
+            dailyLeft.textContent = fill('dailyLeft', { h: info.h, m: (info.m < 10 ? '0' : '') + info.m });
+        }
+
+        function startDaily() {
+            var info = dailyInfo();
+            dailyRun = info.key;
+            dailyPending = true;
+            startLevel(0, 0);
+            dailyPending = false;
+            L = buildDaily(info.key);
+            worldRule = 0;
+            speed = (view.viewW / LOOK_AHEAD) * L.speed;
+            worldX = 0; t = 0;
+            stars = L.stars.map(function (st) {
+                var d = Math.min(Math.min(st.y, 1 - st.y) * view.ih, shipH() * 0.9);
+                d = Math.max(d, shipH() * 0.45);
+                return { at: st.at, y: st.y < 0.5 ? view.iy0 + d : view.iy1 - d, taken: false };
+            });
+            ghostArr = null; ghostRec = []; ghostAcc = 0; challengeTarget = 0;
+            hudLevel.textContent = T('daily');
+            hudName.textContent = info.key;
+            hudStar.style.display = '';
+            updateHudStars();
         }
 
         function parseChallenge() {
@@ -752,6 +858,7 @@
             pausePanel.classList.toggle('on', which === 'paused');
             endingPanel.classList.toggle('on', which === 'ending');
             chalPanel.classList.toggle('on', which === 'challenge');
+            dailyPanel.classList.toggle('on', which === 'daily');
             if (which === 'menu') refreshStart();
             hud.style.display = which === 'play' || which === 'dead' ? '' : 'none';
             bossBar.classList.toggle('on', !!boss && (which === null || which === 'paused' || which === 'dead'));
@@ -1071,6 +1178,9 @@
             startLevel(challenge.w, challenge.i);
         });
         chalBack.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
+        dailyOpenBtn.addEventListener('click', openDaily);
+        dailyBtn.addEventListener('click', startDaily);
+        dailyBack.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
         langBtn2.addEventListener('click', toggleLang);
         endlessBtn2.addEventListener('click', startEndless);
         menuBtn2.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
@@ -1455,22 +1565,30 @@
             } else {
                 got = stars.filter(function (st) { return st.taken; }).length;
             }
-            var arr = levelStars(worldIdx, levelIndex).slice();
-            for (var i = 0; i < got; i++) arr[i] = true;
-            progress.stars[k] = arr;
-            progress.cleared[k] = 1;
-            var prevBest = progress.best[k];
             var now = Math.round(runT * 10) / 10;
-            if (!prevBest || now < prevBest) {
-                progress.best[k] = now;
-                if (mode === 'level' && ghostRec.length > 4) {
-                    if (!progress.ghost) progress.ghost = {};
-                    progress.ghost[k] = String.fromCharCode.apply(null, ghostRec);
+            var prevBest = progress.best[k];
+            var wasDaily = !!dailyRun;
+            if (!wasDaily) {                       // a daily run must never touch level progress
+                var arr = levelStars(worldIdx, levelIndex).slice();
+                for (var i = 0; i < got; i++) arr[i] = true;
+                progress.stars[k] = arr;
+                progress.cleared[k] = 1;
+                if (!prevBest || now < prevBest) {
+                    progress.best[k] = now;
+                    if (mode === 'level' && ghostRec.length > 4) {
+                        if (!progress.ghost) progress.ghost = {};
+                        progress.ghost[k] = String.fromCharCode.apply(null, ghostRec);
+                    }
                 }
             }
             var nw = worldIdx, ni = levelIndex + 1;
             if (ni >= PER_WORLD) { nw = worldIdx + 1; ni = 0; }
-            progress.current = nw < WORLDS.length ? { w: nw, i: ni } : null;
+            if (dailyRun) {
+                var info = dailyInfo();
+                if (!info.rec) progress.daily = { key: dailyRun, best: now };
+                dailyRun = null;
+            }
+            if (!wasDaily) progress.current = nw < WORLDS.length ? { w: nw, i: ni } : null;
             if (L.boss != null && worldIdx === WORLDS.length - 1 && levelIndex === PER_WORLD - 1) {
                 progress.endlessUnlocked = 1;
                 save();
