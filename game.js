@@ -91,6 +91,14 @@
         'touch-action:none;outline:none;isolation:isolate}',
         '.gf-root.gf-en{direction:ltr}',
         '.gf-root.gf-en .gf-hud{direction:ltr}',
+        '.gf-skincards{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:520px;margin:0 auto}',
+        '.gf-skin{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;border-radius:14px;',
+        'border:1px solid rgba(255,255,255,.14);background:rgba(14,20,28,.6);color:#e9eef3;font:inherit;cursor:pointer}',
+        '.gf-skin.locked{opacity:.45;cursor:default}',
+        '.gf-skin.on{border-color:#f2cf87;box-shadow:0 0 0 1px rgba(242,207,135,.5) inset}',
+        '.gf-skincv{width:64px;height:64px}',
+        '.gf-skinnm{font-size:13px}',
+        '.gf-skin small{font-size:11px;opacity:.75}',
         '.gf-url{width:100%;max-width:420px;box-sizing:border-box;padding:9px 11px;border-radius:10px;',
         'border:1px solid rgba(255,255,255,.18);background:rgba(10,16,22,.7);color:#dfe8f2;font-size:12px;direction:ltr}',
         '.gf-toast{position:absolute;left:50%;top:12%;transform:translateX(-50%);padding:7px 14px;border-radius:99px;',
@@ -212,7 +220,8 @@
                 langBtn: 'English', challenge: 'تحدي', chalLine: 'اكسر رقمه: {t}ث',
                 shareBtn: 'تحدي صاحبك', shareNote: 'انسخ الرابط وابعتهوله', startChallenge: 'ابدأ التحدي',
                 daily: 'تحدي اليوم', dailyBest: 'أفضل {t}ث', dailyDone: 'سجلت {t}ث · تقدر تلعب تاني بدون ما يتغير',
-                dailyLeft: 'باقي {h}:{m}', dailyFresh: 'مفيش نتيجة لسه · أول مرة تخلص بتحسب'
+                dailyLeft: 'باقي {h}:{m}', dailyFresh: 'مفيش نتيجة لسه · أول مرة تخلص بتحسب',
+                skins: 'الملابس', skinLocked: 'محتاج {n} نجمة', skinOn: 'مختار', skinPick: 'اختار'
             },
             en: {
                 kicker: 'Three worlds · 36 levels', title: 'Gravity Flip',
@@ -231,7 +240,8 @@
                 langBtn: 'العربية', challenge: 'Challenge', chalLine: 'Beat their time: {t}s',
                 shareBtn: 'Challenge a friend', shareNote: 'Copy the link and send it', startChallenge: 'Start challenge',
                 daily: 'Daily challenge', dailyBest: 'Best {t}s', dailyDone: 'You scored {t}s · replays do not change it',
-                dailyLeft: '{h}:{m} left', dailyFresh: 'No score yet · your first clear counts'
+                dailyLeft: '{h}:{m} left', dailyFresh: 'No score yet · your first clear counts',
+                skins: 'Skins', skinLocked: 'Needs {n} stars', skinOn: 'Equipped', skinPick: 'Pick'
             }
         };
         var AR_ZONES = { 'Africa/Cairo': 1, 'Africa/Alexandria': 1, 'Asia/Riyadh': 1, 'Asia/Dubai': 1, 'Asia/Amman': 1,
@@ -329,11 +339,14 @@
         playBtn.type = 'button';
         var dailyOpenBtn = el('button', 'gf-btn gf-btn-ghost', T('daily'));
         dailyOpenBtn.type = 'button';
+        var skinsOpenBtn = el('button', 'gf-btn gf-btn-ghost', T('skins'));
+        skinsOpenBtn.type = 'button';
         var levelsBtn = el('button', 'gf-btn gf-btn-ghost', T('levels'));
         levelsBtn.type = 'button';
         startPanel.appendChild(playBtn);
         startPanel.appendChild(endlessBtn);
         startPanel.appendChild(dailyOpenBtn);
+        startPanel.appendChild(skinsOpenBtn);
         startPanel.appendChild(levelsBtn);
         startPanel.appendChild(el('p', 'gf-hint', T('hint')));
         var langBtn = el('button', 'gf-btn gf-btn-ghost gf-lang', T('langBtn'));
@@ -443,6 +456,16 @@
         dailyPanel.appendChild(dailyBtn);
         dailyPanel.appendChild(dailyBack);
         ui.appendChild(dailyPanel);
+
+        var skinsPanel = el('div', 'gf-panel gf-skins');
+        var skinsTitle = el('h2', 'gf-big', T('skins'));
+        skinsPanel.appendChild(skinsTitle);
+        var skinsGrid = el('div', 'gf-skincards');
+        skinsPanel.appendChild(skinsGrid);
+        var skinsBack = el('button', 'gf-btn gf-btn-ghost', T('menu'));
+        skinsBack.type = 'button';
+        skinsPanel.appendChild(skinsBack);
+        ui.appendChild(skinsPanel);
 
         var fadeEl = el('div', 'gf-fade');
         ui.appendChild(fadeEl);
@@ -694,6 +717,10 @@
             dailyBtn.textContent = T('start');
             dailyBack.textContent = T('menu');
             dailyTitle.textContent = T('daily');
+            skinsOpenBtn.textContent = T('skins');
+            skinsTitle.textContent = T('skins');
+            skinsBack.textContent = T('menu');
+            if (state === 'skins') buildSkins();
             menuBtn.textContent = T('menu');
             endlessBtn.textContent = T('endless');
             levelsBtn.textContent = T('levels');
@@ -799,6 +826,56 @@
             updateHudStars();
         }
 
+        var SKINS = [
+            { id: 0, need: 0, ar: 'الكلاسيك', en: 'Classic' },
+            { id: 1, need: 6, ar: 'الوشاح', en: 'Scarf' },
+            { id: 2, need: 18, ar: 'الطوق', en: 'Collar' },
+            { id: 3, need: 36, ar: 'النظارة', en: 'Glasses' },
+            { id: 4, need: 60, ar: 'القبعة', en: 'Hat' },
+            { id: 5, need: 90, ar: 'النجمة', en: 'Star badge' }
+        ];
+
+        function buildSkins() {
+            skinsGrid.textContent = '';
+            var stars = totalStars();
+            SKINS.forEach(function (sk) {
+                var unlocked = stars >= sk.need;
+                var card = el('button', 'gf-skin' + (unlocked ? '' : ' locked') + ((progress.skin || 0) === sk.id ? ' on' : ''));
+                card.type = 'button';
+                var cv = document.createElement('canvas');
+                cv.width = 96; cv.height = 96;
+                cv.className = 'gf-skincv';
+                var cx2 = cv.getContext('2d');
+                if (cx2) {
+                    cx2.save();
+                    cx2.translate(48, 52);
+                    var saveCtx = ctx;
+                    ctx = cx2;
+                    drawCat(70, 46, { fur: '#d8d2e6', phase: 0, pose: 'run', blink: false, happy: false, skin: sk.id });
+                    ctx = saveCtx;
+                    cx2.restore();
+                }
+                card.appendChild(cv);
+                card.appendChild(el('span', 'gf-skinnm', lang === 'ar' ? sk.ar : sk.en));
+                card.appendChild(el('small', null, unlocked
+                    ? ((progress.skin || 0) === sk.id ? T('skinOn') : T('skinPick'))
+                    : fill('skinLocked', { n: sk.need })));
+                card.addEventListener('click', function () {
+                    if (!unlocked) return;
+                    progress.skin = sk.id;
+                    save();
+                    buildSkins();
+                });
+                skinsGrid.appendChild(card);
+            });
+        }
+
+        function openSkins() {
+            state = 'skins';
+            showPanel('skins');
+            buildSkins();
+        }
+
         function parseChallenge() {
             try {
                 var q = String(location.search || '').replace(/^\?/, '');
@@ -859,6 +936,7 @@
             endingPanel.classList.toggle('on', which === 'ending');
             chalPanel.classList.toggle('on', which === 'challenge');
             dailyPanel.classList.toggle('on', which === 'daily');
+            skinsPanel.classList.toggle('on', which === 'skins');
             if (which === 'menu') refreshStart();
             hud.style.display = which === 'play' || which === 'dead' ? '' : 'none';
             bossBar.classList.toggle('on', !!boss && (which === null || which === 'paused' || which === 'dead'));
@@ -1181,6 +1259,8 @@
         dailyOpenBtn.addEventListener('click', openDaily);
         dailyBtn.addEventListener('click', startDaily);
         dailyBack.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
+        skinsOpenBtn.addEventListener('click', openSkins);
+        skinsBack.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
         langBtn2.addEventListener('click', toggleLang);
         endlessBtn2.addEventListener('click', startEndless);
         menuBtn2.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
@@ -1783,6 +1863,73 @@
                     ctx.stroke();
                 }
             }
+
+            /* ---------- skins: an accessory only, so the per-level fur colour and the
+               contrast rules never change ---------- */
+            var sk = o.skin || 0;
+            var neckY = hy + hr * 0.78;
+            if (sk === 1) {
+                ctx.fillStyle = '#e0685f';
+                ctx.strokeStyle = ink;
+                ctx.lineWidth = Math.max(1, h * 0.03);
+                ctx.beginPath();
+                ctx.moveTo(hx - hr * 0.95, neckY - h * 0.02);
+                ctx.quadraticCurveTo(hx + hr * 0.15, neckY + h * 0.10, hx + hr * 0.95, neckY - h * 0.02);
+                ctx.quadraticCurveTo(hx + hr * 0.15, neckY + h * 0.22, hx - hr * 0.95, neckY - h * 0.02);
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(hx - hr * 0.55, neckY + h * 0.06);
+                ctx.lineTo(hx - hr * 0.75, neckY + h * 0.30);
+                ctx.lineTo(hx - hr * 0.40, neckY + h * 0.16);
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+            } else if (sk === 2) {
+                ctx.strokeStyle = '#e8b45c';
+                ctx.lineWidth = Math.max(2, h * 0.055);
+                ctx.beginPath();
+                ctx.moveTo(hx - hr * 0.85, neckY);
+                ctx.quadraticCurveTo(hx + hr * 0.1, neckY + h * 0.10, hx + hr * 0.85, neckY);
+                ctx.stroke();
+                ctx.fillStyle = '#f2d07a';
+                ctx.strokeStyle = ink;
+                ctx.lineWidth = Math.max(1, h * 0.025);
+                ctx.beginPath(); ctx.arc(hx + hr * 0.08, neckY + h * 0.10, h * 0.055, 0, TAU); ctx.fill(); ctx.stroke();
+            } else if (sk === 3) {
+                ctx.strokeStyle = '#2a3644';
+                ctx.lineWidth = Math.max(1.4, h * 0.038);
+                ctx.beginPath(); ctx.arc(ex1, ey, er * 2.0, 0, TAU); ctx.stroke();
+                ctx.beginPath(); ctx.arc(ex2, ey, er * 2.0, 0, TAU); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(ex1 + er * 2.0, ey); ctx.lineTo(ex2 - er * 2.0, ey); ctx.stroke();
+                ctx.fillStyle = 'rgba(190,225,255,0.22)';
+                ctx.beginPath(); ctx.arc(ex1, ey, er * 1.85, 0, TAU); ctx.fill();
+                ctx.beginPath(); ctx.arc(ex2, ey, er * 1.85, 0, TAU); ctx.fill();
+            } else if (sk === 4) {
+                ctx.fillStyle = '#5b6f8c';
+                ctx.strokeStyle = ink;
+                ctx.lineWidth = Math.max(1, h * 0.03);
+                ctx.beginPath();
+                ctx.moveTo(hx - hr * 0.55, hy - hr * 0.85);
+                ctx.lineTo(hx + hr * 0.55, hy - hr * 0.85);
+                ctx.lineTo(hx + hr * 0.32, hy - hr * 1.75);
+                ctx.lineTo(hx - hr * 0.32, hy - hr * 1.75);
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(hx - hr * 0.85, hy - hr * 0.85);
+                ctx.lineTo(hx + hr * 0.85, hy - hr * 0.85);
+                ctx.stroke();
+            } else if (sk === 5) {
+                ctx.fillStyle = '#f2cf87';
+                ctx.strokeStyle = ink;
+                ctx.lineWidth = Math.max(1, h * 0.025);
+                var bxp = -w * 0.06, byp = h * 0.02, br = h * 0.12;
+                ctx.beginPath();
+                for (var sp = 0; sp < 10; sp++) {
+                    var ang2 = -Math.PI / 2 + sp * Math.PI / 5;
+                    var rad2 = sp % 2 ? br * 0.45 : br;
+                    if (sp === 0) ctx.moveTo(bxp + Math.cos(ang2) * rad2, byp + Math.sin(ang2) * rad2);
+                    else ctx.lineTo(bxp + Math.cos(ang2) * rad2, byp + Math.sin(ang2) * rad2);
+                }
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+            }
         }
 
         function draw() {
@@ -2012,7 +2159,8 @@
                         phase: ship.phase,
                         pose: state === 'dead' ? 'dead' : state === 'won' ? 'win' : 'run',
                         blink: ship.blink < 0,
-                        happy: ship.happy > 0
+                        happy: ship.happy > 0,
+                        skin: progress.skin || 0
                     });
                     ctx.restore();
                 }
