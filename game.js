@@ -94,6 +94,14 @@
         '.gf-vol{display:flex;align-items:center;gap:10px;justify-content:space-between;width:100%;max-width:280px;',
         'font-size:13px;color:#cbd6e2;margin:2px auto}',
         '.gf-range{flex:1;accent-color:#f2cf87}',
+        '.gf-medalgrid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px;margin:0 auto;',
+        'max-height:46vh;overflow:auto}',
+        '.gf-medal{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:12px;font-size:12px;',
+        'border:1px solid rgba(255,255,255,.1);background:rgba(14,20,28,.55);opacity:.5}',
+        '.gf-medal.got{opacity:1;border-color:rgba(242,207,135,.5)}',
+        '.gf-medalDot{color:#f2cf87;font-size:14px}',
+        '.gf-medalNm{color:#e3ebf3}',
+        '.gf-medal small{opacity:.7}',
         '.gf-skincards{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:520px;margin:0 auto}',
         '.gf-skin{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;border-radius:14px;',
         'border:1px solid rgba(255,255,255,.14);background:rgba(14,20,28,.6);color:#e9eef3;font:inherit;cursor:pointer}',
@@ -225,7 +233,8 @@
                 daily: 'تحدي اليوم', dailyBest: 'أفضل {t}ث', dailyDone: 'سجلت {t}ث · تقدر تلعب تاني بدون ما يتغير',
                 dailyLeft: 'باقي {h}:{m}', dailyFresh: 'مفيش نتيجة لسه · أول مرة تخلص بتحسب',
                 skins: 'الملابس', skinLocked: 'محتاج {n} نجمة', skinOn: 'مختار', skinPick: 'اختار',
-                music: 'الموسيقى', sfx: 'الأصوات', mute: 'كتم الصوت', unmute: 'شغل الصوت'
+                music: 'الموسيقى', sfx: 'الأصوات', mute: 'كتم الصوت', unmute: 'شغل الصوت',
+                medals: 'الإنجازات', medGot: 'خلصتها', medLock: 'لسه', medNone: 'مفيش ميداليات لسه'
             },
             en: {
                 kicker: 'Three worlds · 36 levels', title: 'Gravity Flip',
@@ -246,7 +255,8 @@
                 daily: 'Daily challenge', dailyBest: 'Best {t}s', dailyDone: 'You scored {t}s · replays do not change it',
                 dailyLeft: '{h}:{m} left', dailyFresh: 'No score yet · your first clear counts',
                 skins: 'Skins', skinLocked: 'Needs {n} stars', skinOn: 'Equipped', skinPick: 'Pick',
-                music: 'Music', sfx: 'Sound', mute: 'Mute', unmute: 'Unmute'
+                music: 'Music', sfx: 'Sound', mute: 'Mute', unmute: 'Unmute',
+                medals: 'Achievements', medGot: 'Earned', medLock: 'Locked', medNone: 'No medals yet'
             }
         };
         var AR_ZONES = { 'Africa/Cairo': 1, 'Africa/Alexandria': 1, 'Asia/Riyadh': 1, 'Asia/Dubai': 1, 'Asia/Amman': 1,
@@ -344,6 +354,8 @@
         playBtn.type = 'button';
         var dailyOpenBtn = el('button', 'gf-btn gf-btn-ghost', T('daily'));
         dailyOpenBtn.type = 'button';
+        var medalsOpenBtn = el('button', 'gf-btn gf-btn-ghost', T('medals'));
+        medalsOpenBtn.type = 'button';
         var skinsOpenBtn = el('button', 'gf-btn gf-btn-ghost', T('skins'));
         skinsOpenBtn.type = 'button';
         var levelsBtn = el('button', 'gf-btn gf-btn-ghost', T('levels'));
@@ -351,6 +363,7 @@
         startPanel.appendChild(playBtn);
         startPanel.appendChild(endlessBtn);
         startPanel.appendChild(dailyOpenBtn);
+        startPanel.appendChild(medalsOpenBtn);
         startPanel.appendChild(skinsOpenBtn);
         startPanel.appendChild(levelsBtn);
         startPanel.appendChild(el('p', 'gf-hint', T('hint')));
@@ -363,7 +376,9 @@
         var levelPanel = el('div', 'gf-panel gf-levels');
         levelPanel.appendChild(el('h2', 'gf-big gf-h2-levels', T('levels')));
         var worldName = el('p', 'gf-line', '');
+        var worldMedals = el('p', 'gf-hint', '');
         levelPanel.appendChild(worldName);
+        levelPanel.appendChild(worldMedals);
         var tabs = el('div', 'gf-tabs');
         levelPanel.appendChild(tabs);
         var grid = el('div', 'gf-grid');
@@ -488,6 +503,18 @@
         skinsBack.type = 'button';
         skinsPanel.appendChild(skinsBack);
         ui.appendChild(skinsPanel);
+
+        var medalsPanel = el('div', 'gf-panel gf-medals');
+        var medalsTitle = el('h2', 'gf-big', T('medals'));
+        medalsPanel.appendChild(medalsTitle);
+        var medalsLine = el('p', 'gf-hint', '');
+        medalsPanel.appendChild(medalsLine);
+        var medalsGrid = el('div', 'gf-medalgrid');
+        medalsPanel.appendChild(medalsGrid);
+        var medalsBack = el('button', 'gf-btn gf-btn-ghost', T('menu'));
+        medalsBack.type = 'button';
+        medalsPanel.appendChild(medalsBack);
+        ui.appendChild(medalsPanel);
 
         var fadeEl = el('div', 'gf-fade');
         ui.appendChild(fadeEl);
@@ -631,7 +658,11 @@
                 : (L.boss == null ? wname(w) : bname(L.boss));
             hudStar.style.display = L.boss == null ? '' : 'none';
             updateHudStars();
-            if (!dailyPending) { progress.current = { w: w, i: i }; save(); }
+            if (!dailyPending) {
+                if (i === 0) { if (!progress.worldDeaths) progress.worldDeaths = {}; progress.worldDeaths[w] = 0; }
+                progress.current = { w: w, i: i };
+                save();
+            }
             if (i === 0) showToast(ruleText(w));
             else toastEl.classList.remove('on');
             fadeIn();
@@ -739,6 +770,10 @@
             dailyBtn.textContent = T('start');
             dailyBack.textContent = T('menu');
             dailyTitle.textContent = T('daily');
+            medalsOpenBtn.textContent = T('medals');
+            medalsTitle.textContent = T('medals');
+            medalsBack.textContent = T('menu');
+            if (state === 'medals') buildMedals();
             skinsOpenBtn.textContent = T('skins');
             skinsTitle.textContent = T('skins');
             skinsBack.textContent = T('menu');
@@ -895,6 +930,52 @@
             });
         }
 
+        function medals() {
+            var out = [];
+            var i, w, allStars, allClear, fast;
+            for (w = 0; w < WORLDS.length; w++) {
+                allStars = true; allClear = true;
+                for (i = 0; i < PER_WORLD; i++) {
+                    if (levelStars(w, i).filter(Boolean).length < 3) allStars = false;
+                    if (!progress.cleared[keyOf(w, i)]) allClear = false;
+                }
+                out.push({ id: 'clear' + w, got: allClear, ar: 'خلصت ' + WORLDS[w].name, en: 'Cleared ' + (WORLDS[w].en || WORLDS[w].name) });
+                out.push({ id: 'stars' + w, got: allStars, ar: 'كل نجوم ' + WORLDS[w].name, en: 'All stars in ' + (WORLDS[w].en || WORLDS[w].name) });
+                out.push({ id: 'boss' + w, got: !!progress.cleared[keyOf(w, PER_WORLD - 1)], ar: 'غلبت ' + BOSSES[w].name, en: 'Beat ' + (BOSSES[w].en || BOSSES[w].name) });
+                out.push({ id: 'clean' + w, got: !!(progress.noDeath && progress.noDeath[w]), ar: 'خلصت ' + WORLDS[w].name + ' من غير خسارة', en: 'Cleared ' + (WORLDS[w].en || WORLDS[w].name) + ' without a crash' });
+            }
+            fast = 0;
+            for (i = 0; i < LEVELS.length; i++) {
+                var bt = progress.best[(Math.floor(i / PER_WORLD)) + '-' + (i % PER_WORLD)];
+                if (bt && bt <= 24) fast++;
+            }
+            out.push({ id: 'fast', got: fast >= 12, ar: '12 مستوى في أقل من 24ث', en: '12 levels under 24s' });
+            out.push({ id: 'daily', got: !!(progress.daily && progress.daily.key), ar: 'لعبت تحدي اليوم', en: 'Played the daily challenge' });
+            var stars = totalStars();
+            out.push({ id: 'all108', got: stars >= PER_WORLD * 3 * WORLDS.length, ar: 'الـ108 نجمة', en: 'All 108 stars' });
+            return out;
+        }
+
+        function buildMedals() {
+            medalsGrid.textContent = '';
+            var list = medals(), got = 0;
+            list.forEach(function (m) {
+                if (m.got) got++;
+                var card = el('div', 'gf-medal' + (m.got ? ' got' : ''));
+                card.appendChild(el('span', 'gf-medalDot', m.got ? '★' : '☆'));
+                card.appendChild(el('span', 'gf-medalNm', lang === 'ar' ? m.ar : m.en));
+                card.appendChild(el('small', null, m.got ? T('medGot') : T('medLock')));
+                medalsGrid.appendChild(card);
+            });
+            medalsLine.textContent = got + ' / ' + list.length;
+        }
+
+        function openMedals() {
+            state = 'medals';
+            showPanel('medals');
+            buildMedals();
+        }
+
         function openSkins() {
             state = 'skins';
             showPanel('skins');
@@ -962,6 +1043,7 @@
             chalPanel.classList.toggle('on', which === 'challenge');
             dailyPanel.classList.toggle('on', which === 'daily');
             skinsPanel.classList.toggle('on', which === 'skins');
+            medalsPanel.classList.toggle('on', which === 'medals');
             if (which === 'menu') refreshStart();
             hud.style.display = which === 'play' || which === 'dead' ? '' : 'none';
             bossBar.classList.toggle('on', !!boss && (which === null || which === 'paused' || which === 'dead'));
@@ -1003,6 +1085,9 @@
                 })(i);
             }
             worldName.textContent = wname(selWorld) + ' · ' + totalStars() + ' ' + T('starsOf') + ' ' + (PER_WORLD * 3 * WORLDS.length);
+            var mlist = medals().filter(function (m) { return m.id.slice(-1) === String(selWorld); });
+            var gotM = mlist.filter(function (m) { return m.got; }).length;
+            worldMedals.textContent = T('medals') + ': ' + gotM + '/' + mlist.length;
         }
 
         function openMenu() {
@@ -1367,6 +1452,8 @@
             else { ensureAudio(); startMusic(); }
             applyLang();
         });
+        medalsOpenBtn.addEventListener('click', openMedals);
+        medalsBack.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
         skinsOpenBtn.addEventListener('click', openSkins);
         skinsBack.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
         langBtn2.addEventListener('click', toggleLang);
@@ -1730,6 +1817,11 @@
             flash = 1;
             burst(shipWorldX(), ship.y, 26, '#e88f6b', 0.9);
             sfxDeath();
+            if (mode === 'level') {
+                if (!progress.worldDeaths) progress.worldDeaths = {};
+                progress.worldDeaths[worldIdx] = (progress.worldDeaths[worldIdx] || 0) + 1;
+                save();
+            }
             if (mode === 'endless') {
                 var sc = Math.round(runT * 10) / 10;
                 var pb = progress.endless || 0;
@@ -1776,7 +1868,13 @@
                 if (!info.rec) progress.daily = { key: dailyRun, best: now };
                 dailyRun = null;
             }
-            if (!wasDaily) progress.current = nw < WORLDS.length ? { w: nw, i: ni } : null;
+            if (!wasDaily) {
+                if (levelIndex + 1 >= PER_WORLD && (progress.worldDeaths ? (progress.worldDeaths[worldIdx] || 0) : 0) === 0) {
+                    if (!progress.noDeath) progress.noDeath = {};
+                    progress.noDeath[worldIdx] = 1;
+                }
+                progress.current = nw < WORLDS.length ? { w: nw, i: ni } : null;
+            }
             if (L.boss != null && worldIdx === WORLDS.length - 1 && levelIndex === PER_WORLD - 1) {
                 progress.endlessUnlocked = 1;
                 save();
