@@ -91,6 +91,9 @@
         'touch-action:none;outline:none;isolation:isolate}',
         '.gf-root.gf-en{direction:ltr}',
         '.gf-root.gf-en .gf-hud{direction:ltr}',
+        '.gf-vol{display:flex;align-items:center;gap:10px;justify-content:space-between;width:100%;max-width:280px;',
+        'font-size:13px;color:#cbd6e2;margin:2px auto}',
+        '.gf-range{flex:1;accent-color:#f2cf87}',
         '.gf-skincards{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:520px;margin:0 auto}',
         '.gf-skin{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;border-radius:14px;',
         'border:1px solid rgba(255,255,255,.14);background:rgba(14,20,28,.6);color:#e9eef3;font:inherit;cursor:pointer}',
@@ -221,7 +224,8 @@
                 shareBtn: 'تحدي صاحبك', shareNote: 'انسخ الرابط وابعتهوله', startChallenge: 'ابدأ التحدي',
                 daily: 'تحدي اليوم', dailyBest: 'أفضل {t}ث', dailyDone: 'سجلت {t}ث · تقدر تلعب تاني بدون ما يتغير',
                 dailyLeft: 'باقي {h}:{m}', dailyFresh: 'مفيش نتيجة لسه · أول مرة تخلص بتحسب',
-                skins: 'الملابس', skinLocked: 'محتاج {n} نجمة', skinOn: 'مختار', skinPick: 'اختار'
+                skins: 'الملابس', skinLocked: 'محتاج {n} نجمة', skinOn: 'مختار', skinPick: 'اختار',
+                music: 'الموسيقى', sfx: 'الأصوات', mute: 'كتم الصوت', unmute: 'شغل الصوت'
             },
             en: {
                 kicker: 'Three worlds · 36 levels', title: 'Gravity Flip',
@@ -241,7 +245,8 @@
                 shareBtn: 'Challenge a friend', shareNote: 'Copy the link and send it', startChallenge: 'Start challenge',
                 daily: 'Daily challenge', dailyBest: 'Best {t}s', dailyDone: 'You scored {t}s · replays do not change it',
                 dailyLeft: '{h}:{m} left', dailyFresh: 'No score yet · your first clear counts',
-                skins: 'Skins', skinLocked: 'Needs {n} stars', skinOn: 'Equipped', skinPick: 'Pick'
+                skins: 'Skins', skinLocked: 'Needs {n} stars', skinOn: 'Equipped', skinPick: 'Pick',
+                music: 'Music', sfx: 'Sound', mute: 'Mute', unmute: 'Unmute'
             }
         };
         var AR_ZONES = { 'Africa/Cairo': 1, 'Africa/Alexandria': 1, 'Asia/Riyadh': 1, 'Asia/Dubai': 1, 'Asia/Amman': 1,
@@ -403,6 +408,23 @@
         var langBtn2 = el('button', 'gf-btn gf-btn-ghost gf-lang', T('langBtn'));
         langBtn2.type = 'button';
         pausePanel.appendChild(langBtn2);
+        var musicRow = el('label', 'gf-vol');
+        var musicLbl = el('span', null, T('music'));
+        musicRow.appendChild(musicLbl);
+        var musicSlider = el('input', 'gf-range');
+        musicSlider.type = 'range'; musicSlider.min = '0'; musicSlider.max = '100';
+        musicRow.appendChild(musicSlider);
+        pausePanel.appendChild(musicRow);
+        var sfxRow = el('label', 'gf-vol');
+        var sfxLbl = el('span', null, T('sfx'));
+        sfxRow.appendChild(sfxLbl);
+        var sfxSlider = el('input', 'gf-range');
+        sfxSlider.type = 'range'; sfxSlider.min = '0'; sfxSlider.max = '100';
+        sfxRow.appendChild(sfxSlider);
+        pausePanel.appendChild(sfxRow);
+        var muteBtn = el('button', 'gf-btn gf-btn-ghost', T('mute'));
+        muteBtn.type = 'button';
+        pausePanel.appendChild(muteBtn);
         ui.appendChild(pausePanel);
 
         var bossBar = el('div', 'gf-bossbar');
@@ -720,6 +742,9 @@
             skinsOpenBtn.textContent = T('skins');
             skinsTitle.textContent = T('skins');
             skinsBack.textContent = T('menu');
+            musicLbl.textContent = T('music');
+            sfxLbl.textContent = T('sfx');
+            muteBtn.textContent = progress.muted ? T('unmute') : T('mute');
             if (state === 'skins') buildSkins();
             menuBtn.textContent = T('menu');
             endlessBtn.textContent = T('endless');
@@ -993,6 +1018,7 @@
 
         function flip() {
             if (state !== 'play') return;
+            startMusic();
             ship.dir *= -1;
             ship.on = null;
             flipped++;
@@ -1025,6 +1051,13 @@
             return noiseBuf;
         }
 
+        var sfxBus = null, musicGain = null, musicOn = false, musicTimer = 0, musicStep = 0;
+
+        function vol(k, dflt) {
+            var v = progress[k];
+            return (typeof v === 'number' && v >= 0 && v <= 1) ? v : dflt;
+        }
+
         function ensureAudio() {
             if (progress.muted) return null;
             try {
@@ -1034,8 +1067,72 @@
                     actx = new AC();
                 }
                 if (actx.state === 'suspended') actx.resume();
+                if (!sfxBus) {
+                    sfxBus = actx.createGain();
+                    sfxBus.gain.value = vol('sfxVol', 0.8);
+                    sfxBus.connect(actx.destination);
+                }
                 return actx;
             } catch (e) { return null; }
+        }
+
+        /* A short ambient loop built from oscillators. Nothing starts until the first
+           user gesture, because the browser will not allow it earlier. */
+        function startMusic() {
+            var ac = ensureAudio();
+            if (!ac || musicOn) return;
+            try {
+                musicOn = true;
+                if (!musicGain) {
+                    musicGain = ac.createGain();
+                    musicGain.connect(ac.destination);
+                }
+                musicGain.gain.value = vol('musicVol', 0.45) * 0.3;
+                var scale = [0, 3, 5, 7, 10, 12];
+                var root = 110;
+                var next = ac.currentTime + 0.08;
+                function note(freq, t0, dur, gain, type) {
+                    var o = ac.createOscillator();
+                    o.type = type || 'triangle';
+                    o.frequency.value = freq;
+                    var g = ac.createGain();
+                    g.gain.setValueAtTime(0.0001, t0);
+                    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.06);
+                    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+                    o.connect(g); g.connect(musicGain);
+                    o.start(t0); o.stop(t0 + dur + 0.03);
+                }
+                function schedule() {
+                    if (!musicOn) return;
+                    while (next < ac.currentTime + 1.4) {
+                        var step = musicStep++ % 8;
+                        var semi = scale[step % scale.length];
+                        note(root * Math.pow(2, semi / 12), next, 1.7, 0.085);
+                        if (step % 4 === 0) note(root / 2, next, 1.0, 0.11, 'sine');
+                        if (step === 6) note(root * 2 * Math.pow(2, 7 / 12), next + 0.2, 0.8, 0.04);
+                        next += 0.46;
+                    }
+                    musicTimer = setTimeout(schedule, 320);
+                }
+                schedule();
+            } catch (e) { musicOn = false; }
+        }
+
+        function stopMusic() {
+            musicOn = false;
+            if (musicTimer) { clearTimeout(musicTimer); musicTimer = 0; }
+        }
+
+        function setMusicVol(v) {
+            progress.musicVol = v;
+            save();
+            if (musicGain) musicGain.gain.value = v * 0.3;
+        }
+
+        function setSfxVol(v) {
+            progress.sfxVol = v;
+            save();
+            if (sfxBus) sfxBus.gain.value = v;
         }
 
         /* The death hit: a falling saw, a low thump and a noise smack.
@@ -1051,7 +1148,7 @@
                 lp.type = 'lowpass';
                 lp.frequency.setValueAtTime(2400, now);
                 lp.frequency.exponentialRampToValueAtTime(420, now + 0.34);
-                master.connect(lp); lp.connect(ac.destination);
+                master.connect(lp); lp.connect(sfxBus || ac.destination);
 
                 var o = ac.createOscillator();
                 o.type = 'sawtooth';
@@ -1102,7 +1199,7 @@
                     g.gain.setValueAtTime(0.0001, now + n[1]);
                     g.gain.exponentialRampToValueAtTime(0.16, now + n[1] + 0.012);
                     g.gain.exponentialRampToValueAtTime(0.0001, now + n[1] + 0.17);
-                    o.connect(g); g.connect(ac.destination);
+                    o.connect(g); g.connect(sfxBus || ac.destination);
                     o.start(now + n[1]); o.stop(now + n[1] + 0.19);
                 });
             } catch (e) { /* audio is optional */ }
@@ -1122,7 +1219,7 @@
                 g.gain.setValueAtTime(0.0001, now);
                 g.gain.exponentialRampToValueAtTime(0.22, now + 0.015);
                 g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
-                o.connect(g); g.connect(ac.destination);
+                o.connect(g); g.connect(sfxBus || ac.destination);
                 o.start(now); o.stop(now + 0.26);
                 var nb = getNoise();
                 if (nb) {
@@ -1131,7 +1228,7 @@
                     var ng = ac.createGain();
                     ng.gain.setValueAtTime(0.16, now);
                     ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-                    src.connect(ng); ng.connect(ac.destination);
+                    src.connect(ng); ng.connect(sfxBus || ac.destination);
                     src.start(now);
                 }
             } catch (e) { /* audio is optional */ }
@@ -1150,7 +1247,7 @@
                     g.gain.setValueAtTime(0.0001, now + n[1]);
                     g.gain.exponentialRampToValueAtTime(0.11, now + n[1] + 0.01);
                     g.gain.exponentialRampToValueAtTime(0.0001, now + n[1] + 0.13);
-                    o.connect(g); g.connect(ac.destination);
+                    o.connect(g); g.connect(sfxBus || ac.destination);
                     o.start(now + n[1]); o.stop(now + n[1] + 0.15);
                 });
             } catch (e) { /* audio is optional */ }
@@ -1172,7 +1269,7 @@
                 var lp = ac.createBiquadFilter();
                 lp.type = 'lowpass';
                 lp.frequency.value = 1800;
-                o.connect(g); g.connect(lp); lp.connect(ac.destination);
+                o.connect(g); g.connect(lp); lp.connect(sfxBus || ac.destination);
                 o.start(now); o.stop(now + 0.9);
             } catch (e) { /* audio is optional */ }
         }
@@ -1259,6 +1356,17 @@
         dailyOpenBtn.addEventListener('click', openDaily);
         dailyBtn.addEventListener('click', startDaily);
         dailyBack.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
+        musicSlider.value = String(Math.round(vol('musicVol', 0.45) * 100));
+        sfxSlider.value = String(Math.round(vol('sfxVol', 0.8) * 100));
+        musicSlider.addEventListener('input', function () { setMusicVol(+musicSlider.value / 100); });
+        sfxSlider.addEventListener('input', function () { setSfxVol(+sfxSlider.value / 100); });
+        muteBtn.addEventListener('click', function () {
+            progress.muted = !progress.muted;
+            save();
+            if (progress.muted) { stopMusic(); if (actx && actx.state === 'running') actx.suspend(); }
+            else { ensureAudio(); startMusic(); }
+            applyLang();
+        });
         skinsOpenBtn.addEventListener('click', openSkins);
         skinsBack.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
         langBtn2.addEventListener('click', toggleLang);
@@ -2278,6 +2386,11 @@
                     showPanel(null);
                 },
                 mode: function () { return mode; },
+                audio: function () {
+                    return { on: musicOn, ctx: actx ? actx.state : null,
+                        music: musicGain ? +musicGain.gain.value.toFixed(4) : null,
+                        sfx: sfxBus ? +sfxBus.gain.value.toFixed(4) : null, muted: !!progress.muted };
+                },
                 bossHp: function (n) { if (boss) { boss.hp = n; bossFill.style.width = Math.max(0, (boss.hp / boss.max) * 100) + '%'; } },
                 bossBar: function () { return getComputedStyle(bossBar).display; },
                 progress: function () { return progress; },
