@@ -226,6 +226,11 @@
         '.gf-medal small{font-size:9px}',
         '.gf-url{font-size:10px;padding:6px 8px}',
         '.gf-toast{font-size:11px;padding:5px 10px}',
+        '.gf-root.gf-lg .gf-big{font-size:clamp(18px,4.4vw,22px)}',
+        '.gf-root.gf-lg .gf-line{font-size:12px}',
+        '.gf-root.gf-lg .gf-hint{font-size:11px}',
+        '.gf-root.gf-lg .gf-btn{font-size:14px;min-height:34px;padding:0 16px}',
+        '.gf-root.gf-lg .gf-cell{font-size:13px}',
         '}',
         '.gf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
     ].join('');
@@ -847,6 +852,7 @@
             set('.gf-end-l1', T('endL1'));
             set('.gf-end-l2', T('endL2'));
             set('.gf-h2-chal', T('challenge'));
+            shareBtn.textContent = T('shareBtn');
             chalStart.textContent = T('startChallenge');
             chalBack.textContent = T('menu');
             dailyOpenBtn.textContent = T('daily');
