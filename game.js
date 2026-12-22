@@ -428,6 +428,8 @@
         var mode = 'level';          // level | endless
         var worldRule = 0;           // 0 normal, 1 heavy gravity, 2 wind + moving obstacles
         var wind = 0, windT = 0;
+        var ghostArr = null;         // best run of this level, 10 samples per second
+        var ghostRec = [], ghostAcc = 0;
         var endless = null;
         var endingT = 0;
         var endingShown = false;
@@ -505,6 +507,8 @@
                     }
                 }
             }
+            ghostArr = (progress.ghost && progress.ghost[keyOf(w, i)]) || null;
+            ghostRec = []; ghostAcc = 0;
             stars = L.stars.map(function (st) {
                 var d = Math.min(Math.min(st.y, 1 - st.y) * view.ih, shipH() * 0.9);
                 d = Math.max(d, shipH() * 0.45);
@@ -1040,6 +1044,14 @@
                 ship.angle += (target - ship.angle) * Math.min(1, dt * 11);
                 ship.squash = Math.max(0, ship.squash - dt * 4);
 
+                ghostAcc += dt;
+                if (ghostAcc >= 0.1) {
+                    ghostAcc -= 0.1;
+                    if (ghostRec.length < 1200) {
+                        ghostRec.push(Math.round(clamp(ship.y / view.ih, 0, 1) * 255));
+                    }
+                }
+
                 // stars
                 for (var si = 0; si < stars.length; si++) {
                     var st = stars[si];
@@ -1357,7 +1369,13 @@
             progress.cleared[k] = 1;
             var prevBest = progress.best[k];
             var now = Math.round(runT * 10) / 10;
-            if (!prevBest || now < prevBest) progress.best[k] = now;
+            if (!prevBest || now < prevBest) {
+                progress.best[k] = now;
+                if (mode === 'level' && ghostRec.length > 4) {
+                    if (!progress.ghost) progress.ghost = {};
+                    progress.ghost[k] = String.fromCharCode.apply(null, ghostRec);
+                }
+            }
             var nw = worldIdx, ni = levelIndex + 1;
             if (ni >= PER_WORLD) { nw = worldIdx + 1; ni = 0; }
             progress.current = nw < WORLDS.length ? { w: nw, i: ni } : null;
@@ -1736,6 +1754,20 @@
                 rrect(pxc - pw * 0.34, pyc + ph2 * 0.28, pw * 0.68, Math.max(1, ph2 * 0.22), ph2 * 0.1);
                 ctx.fill();
                 ctx.restore();
+            }
+
+            // the ghost of the best run: drawn only, never touched by physics or collision
+            if (ghostArr && ghostArr.length && state === 'play' && mode === 'level') {
+                var gi = Math.floor(t / 0.1);
+                if (gi >= 0 && gi < ghostArr.length) {
+                    var gy = (ghostArr.charCodeAt(gi) / 255) * view.ih;
+                    var gw = shipW() * s, gh = shipH() * s;
+                    ctx.save();
+                    ctx.globalAlpha = 0.30;
+                    ctx.translate(SHIP_X * view.W, gy * s);
+                    drawCat(gw, gh, { fur: '#cfe3ff', phase: t * 9, pose: 'run', blink: false, happy: false });
+                    ctx.restore();
+                }
             }
 
             // the cat
