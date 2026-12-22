@@ -15,9 +15,9 @@
             side 'c' ceiling / 'f' floor, h (fraction of the interior height)
        star: at (seconds), y (fraction of interior height from the ceiling) */
     var WORLDS = [
-        { name: 'النفق الهادئ', bg0: '#1d2a39', bg1: '#17222e', wall0: '#0d151d', wall1: '#26374a', blockA: '#b4706d', blockB: '#8f5257', ground: '#0f1720' },
-        { name: 'وادي الغبار', bg0: '#2a2028', bg1: '#221a20', wall0: '#140f12', wall1: '#3a2c31', blockA: '#a06468', blockB: '#7d4a50', ground: '#150f12' },
-        { name: 'حقل الجذب', bg0: '#22264a', bg1: '#1a1e33', wall0: '#0b0e1c', wall1: '#2c3157', blockA: '#8a6bab', blockB: '#634a80', ground: '#0d1020' }
+        { name: 'النفق الهادئ', en: 'The Quiet Tunnel', bg0: '#1d2a39', bg1: '#17222e', wall0: '#0d151d', wall1: '#26374a', blockA: '#b4706d', blockB: '#8f5257', ground: '#0f1720' },
+        { name: 'وادي الغبار', en: 'Dust Valley', bg0: '#2a2028', bg1: '#221a20', wall0: '#140f12', wall1: '#3a2c31', blockA: '#a06468', blockB: '#7d4a50', ground: '#150f12' },
+        { name: 'حقل الجذب', en: 'Gravity Field', bg0: '#22264a', bg1: '#1a1e33', wall0: '#0b0e1c', wall1: '#2c3157', blockA: '#8a6bab', blockB: '#634a80', ground: '#0d1020' }
     ];
     var PER_WORLD = 12;
 
@@ -65,9 +65,9 @@
        No obstacles and no stars to collect: the cat hurts the boss by touching
        its open core, which swings from wall to wall. */
     var BOSSES = [
-        { name: 'حارس النفق', hp: 11, aim: 0.95, slam: 1.5, open: 2.1, par: 60 },
-        { name: 'سيد الغبار', hp: 12, aim: 0.85, slam: 1.35, open: 1.95, par: 70 },
-        { name: 'قلب الجذب', hp: 13, aim: 0.75, slam: 1.2, open: 1.8, par: 80 }
+        { name: 'حارس النفق', en: 'Tunnel Warden', hp: 11, aim: 0.95, slam: 1.5, open: 2.1, par: 60 },
+        { name: 'سيد الغبار', en: 'Dust Lord', hp: 12, aim: 0.85, slam: 1.35, open: 1.95, par: 70 },
+        { name: 'قلب الجذب', en: 'Gravity Heart', hp: 13, aim: 0.75, slam: 1.2, open: 1.8, par: 80 }
     ];
     for (var bwi = 0; bwi < 3; bwi++) {
         var blv = LEVELS[bwi * PER_WORLD + PER_WORLD - 1];
@@ -89,6 +89,12 @@
         'font-family:"Segoe UI","Noto Kufi Arabic","Noto Sans Arabic","Cairo",Tahoma,system-ui,sans-serif;',
         'direction:rtl;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;',
         'touch-action:none;outline:none;isolation:isolate}',
+        '.gf-root.gf-en{direction:ltr}',
+        '.gf-root.gf-en .gf-hud{direction:ltr}',
+        '.gf-toast{position:absolute;left:50%;top:12%;transform:translateX(-50%);padding:7px 14px;border-radius:99px;',
+        'background:rgba(12,18,26,.72);border:1px solid rgba(255,255,255,.14);color:#e9eef3;font-size:14px;',
+        'opacity:0;transition:opacity .25s ease;pointer-events:none;z-index:4;white-space:nowrap}',
+        '.gf-toast.on{opacity:1}',
         '.gf-bossbar{position:absolute;left:50%;transform:translateX(-50%);width:min(30%,200px);height:6px;',
         'border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden;display:none;z-index:3;pointer-events:none}',
         '.gf-bossbar.on{display:block}',
@@ -184,6 +190,65 @@
 
         var store = options.store || defaultStore();
         var progress = store.load() || {};
+
+        /* ---------- language ---------- */
+        var STR = {
+            ar: {
+                kicker: 'ثلاث عالمات · 36 مستوى', title: 'قلب الجاذبية',
+                sub: 'القطة بتجري لوحدها. دوس في أي مكان — أو اضغط مسافة — فتقلب الجاذبية بين أرض النفق وسقفه.',
+                hint: 'لمسة واحدة لكل قلب', start: 'ابدأ', cont: 'كمّل', endless: 'وضع ما لا نهاية',
+                levels: 'اختيار المستوى', menu: 'القائمة', back: 'رجوع', pause: 'وقفة', resume: 'كمّل',
+                retry: 'إعادة المستوى', reset: 'إعادة من الأول', armed: 'متأكد؟ دوس تاني',
+                dead: 'خبطة', deadLine: 'دوس في أي مكان للإعادة',
+                rotate: 'لف الموبايل أفقي عشان تشوف أوسع',
+                world: 'العالم', level: 'مستوى', locked: 'مقفول', sec: 'ث', starsOf: 'نجمة من',
+                levelCleared: 'خلصت المستوى {n}', worldCleared: 'خلصت {w}', allCleared: 'خلصت كل العالمات',
+                bossCleared: 'خلصت {b}', time: 'الوقت {t}ث', best: 'أفضل {t}ث', tapGo: 'دوس للمتابعة',
+                starsLine: '{n} من 3 نجوم · {t} — دوس للمتابعة', bestShort: 'أفضل {t}ث',
+                lasted: 'صمدت {s}ث · أفضل {b}ث',
+                endTitle: 'النهاية', endL1: 'قلب الجاذبية وصل لآخر العالمات.', endL2: 'شكرًا يا منتصِر على اللعب.',
+                langBtn: 'English'
+            },
+            en: {
+                kicker: 'Three worlds · 36 levels', title: 'Gravity Flip',
+                sub: 'The cat runs by itself. Tap anywhere, or press space, to flip gravity between the tunnel floor and ceiling.',
+                hint: 'One tap per flip', start: 'Start', cont: 'Continue', endless: 'Endless mode',
+                levels: 'Level select', menu: 'Menu', back: 'Back', pause: 'Paused', resume: 'Resume',
+                retry: 'Retry level', reset: 'Reset progress', armed: 'Sure? Tap again',
+                dead: 'Crash', deadLine: 'Tap anywhere to retry',
+                rotate: 'Rotate your phone to landscape for a wider view',
+                world: 'World', level: 'level', locked: 'Locked', sec: 's', starsOf: 'stars of',
+                levelCleared: 'Level {n} cleared', worldCleared: '{w} cleared', allCleared: 'All worlds cleared',
+                bossCleared: '{b} defeated', time: 'time {t}s', best: 'best {t}s', tapGo: 'tap to continue',
+                starsLine: '{n} of 3 stars · {t} — tap to continue', bestShort: 'Best {t}s',
+                lasted: 'You lasted {s}s · best {b}s',
+                endTitle: 'The end', endL1: 'Gravity Flip reached the last world.', endL2: 'Thanks for playing, Montaser.',
+                langBtn: 'العربية'
+            }
+        };
+        var AR_ZONES = { 'Africa/Cairo': 1, 'Africa/Alexandria': 1, 'Asia/Riyadh': 1, 'Asia/Dubai': 1, 'Asia/Amman': 1,
+            'Asia/Baghdad': 1, 'Asia/Beirut': 1, 'Asia/Damascus': 1, 'Asia/Kuwait': 1, 'Asia/Qatar': 1, 'Asia/Bahrain': 1,
+            'Asia/Muscat': 1, 'Asia/Aden': 1, 'Asia/Khartoum': 1, 'Africa/Tripoli': 1, 'Africa/Tunis': 1,
+            'Africa/Casablanca': 1, 'Africa/Algiers': 1, 'Asia/Gaza': 1, 'Asia/Hebron': 1 };
+        function detectLang() {
+            var nav = (typeof navigator !== 'undefined' && navigator.language) ? String(navigator.language) : '';
+            if (/^ar/i.test(nav)) return 'ar';
+            if (!nav || /^(en|und)$/i.test(nav) || nav.length < 3) {
+                try {
+                    var tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+                    if (AR_ZONES[tz]) return 'ar';
+                } catch (e) { /* no Intl */ }
+                return 'en';
+            }
+            return /^ar/i.test(nav) ? 'ar' : 'en';
+        }
+        var lang = (progress.lang === 'ar' || progress.lang === 'en') ? progress.lang : detectLang();
+        function T(k) { var d = STR[lang] || STR.ar; return d[k] != null ? d[k] : STR.ar[k]; }
+        function fill(k, map) {
+            var out = T(k);
+            for (var key in map) if (Object.prototype.hasOwnProperty.call(map, key)) out = out.split('{' + key + '}').join(map[key]);
+            return out;
+        }
         if (progress.v !== 2) {
             var oldStars = progress.stars || {};
             var wasMuted = !!progress.muted;
@@ -237,7 +302,7 @@
         hudRight.style.gap = '10px';
         var hudStar = el('span', 'gf-hudstars');
         for (var hi = 0; hi < 3; hi++) hudStar.appendChild(el('span', 'gf-star off', '★'));
-        var menuBtn = el('button', 'gf-menu', 'القائمة');
+        var menuBtn = el('button', 'gf-menu', T('menu'));
         menuBtn.type = 'button';
         hudRight.appendChild(hudStar);
         hudRight.appendChild(menuBtn);
@@ -247,36 +312,43 @@
 
         /* ---------- start panel ---------- */
         var startPanel = el('div', 'gf-panel gf-start');
-        startPanel.appendChild(el('p', 'gf-kicker', 'ثلاث عالمات · 36 مستوى'));
-        startPanel.appendChild(el('h1', 'gf-title', 'قلب الجاذبية'));
-        startPanel.appendChild(el('p', 'gf-sub', 'المركبة ماشية لوحدها. دوس في أي مكان — أو اضغط مسافة — فتقلب الجاذبية بين أرض النفق وسقفه.'));
-        var playBtn = el('button', 'gf-btn', 'ابدأ');
+        startPanel.appendChild(el('p', 'gf-kicker', T('kicker')));
+        startPanel.appendChild(el('h1', 'gf-title', T('title')));
+        startPanel.appendChild(el('p', 'gf-sub', T('sub')));
+        var endlessBtn = el('button', 'gf-btn gf-btn-ghost', T('endless'));
+        endlessBtn.type = 'button';
+        var playBtn = el('button', 'gf-btn', T('start'));
         playBtn.type = 'button';
-        var levelsBtn = el('button', 'gf-btn gf-btn-ghost', 'اختيار المستوى');
+        var levelsBtn = el('button', 'gf-btn gf-btn-ghost', T('levels'));
         levelsBtn.type = 'button';
         startPanel.appendChild(playBtn);
+        startPanel.appendChild(endlessBtn);
         startPanel.appendChild(levelsBtn);
-        startPanel.appendChild(el('p', 'gf-hint', 'لمسة واحدة لكل قلب'));
+        startPanel.appendChild(el('p', 'gf-hint', T('hint')));
+        var langBtn = el('button', 'gf-btn gf-btn-ghost gf-lang', T('langBtn'));
+        langBtn.type = 'button';
+        startPanel.appendChild(langBtn);
         ui.appendChild(startPanel);
 
         /* ---------- level select ---------- */
         var levelPanel = el('div', 'gf-panel gf-levels');
-        levelPanel.appendChild(el('h2', 'gf-big', 'اختيار المستوى'));
+        levelPanel.appendChild(el('h2', 'gf-big gf-h2-levels', T('levels')));
         var worldName = el('p', 'gf-line', '');
         levelPanel.appendChild(worldName);
         var tabs = el('div', 'gf-tabs');
         levelPanel.appendChild(tabs);
         var grid = el('div', 'gf-grid');
         levelPanel.appendChild(grid);
-        var backBtn = el('button', 'gf-btn gf-btn-ghost', 'رجوع');
+        var backBtn = el('button', 'gf-btn gf-btn-ghost', T('back'));
         backBtn.type = 'button';
         levelPanel.appendChild(backBtn);
         ui.appendChild(levelPanel);
 
         /* ---------- death / win ---------- */
         var deadPanel = el('div', 'gf-panel gf-banner gf-dead');
-        deadPanel.appendChild(el('h2', 'gf-big', 'خبطة'));
-        deadPanel.appendChild(el('p', 'gf-line', 'دوس في أي مكان للإعادة'));
+        deadPanel.appendChild(el('h2', 'gf-big gf-h2-dead', T('dead')));
+        var deadLine = el('p', 'gf-line', T('deadLine'));
+        deadPanel.appendChild(deadLine);
         ui.appendChild(deadPanel);
 
         var winPanel = el('div', 'gf-panel gf-banner gf-win');
@@ -288,19 +360,22 @@
 
         /* ---------- pause ---------- */
         var pausePanel = el('div', 'gf-panel gf-pause');
-        pausePanel.appendChild(el('h2', 'gf-big', 'وقفة'));
-        var resumeBtn = el('button', 'gf-btn', 'كمّل');
+        pausePanel.appendChild(el('h2', 'gf-big gf-h2-pause', T('pause')));
+        var resumeBtn = el('button', 'gf-btn', T('resume'));
         resumeBtn.type = 'button';
-        var retryBtn = el('button', 'gf-btn gf-btn-ghost', 'إعادة المستوى');
+        var retryBtn = el('button', 'gf-btn gf-btn-ghost', T('retry'));
         retryBtn.type = 'button';
-        var menuFromPause = el('button', 'gf-btn gf-btn-ghost', 'اختيار المستوى');
+        var menuFromPause = el('button', 'gf-btn gf-btn-ghost', T('levels'));
         menuFromPause.type = 'button';
-        var resetBtn = el('button', 'gf-btn gf-btn-ghost', 'إعادة من الأول');
+        var resetBtn = el('button', 'gf-btn gf-btn-ghost', T('reset'));
         resetBtn.type = 'button';
         pausePanel.appendChild(resumeBtn);
         pausePanel.appendChild(retryBtn);
         pausePanel.appendChild(menuFromPause);
         pausePanel.appendChild(resetBtn);
+        var langBtn2 = el('button', 'gf-btn gf-btn-ghost gf-lang', T('langBtn'));
+        langBtn2.type = 'button';
+        pausePanel.appendChild(langBtn2);
         ui.appendChild(pausePanel);
 
         var bossBar = el('div', 'gf-bossbar');
@@ -308,10 +383,26 @@
         bossBar.appendChild(bossFill);
         ui.appendChild(bossBar);
 
+        var endingPanel = el('div', 'gf-panel gf-ending');
+        endingPanel.appendChild(el('h2', 'gf-big gf-h2-end', T('endTitle')));
+        endingPanel.appendChild(el('p', 'gf-line gf-end-l1', T('endL1')));
+        endingPanel.appendChild(el('p', 'gf-line gf-credit gf-end-l2', T('endL2')));
+        var endlessBtn2 = el('button', 'gf-btn', T('endless'));
+        endlessBtn2.type = 'button';
+        var menuBtn2 = el('button', 'gf-btn gf-btn-ghost', T('menu'));
+        menuBtn2.type = 'button';
+        endingPanel.appendChild(endlessBtn2);
+        endingPanel.appendChild(menuBtn2);
+        ui.appendChild(endingPanel);
+
+        var toastEl = el('div', 'gf-toast');
+        ui.appendChild(toastEl);
+        var toastTimer = 0;
+
         var fadeEl = el('div', 'gf-fade');
         ui.appendChild(fadeEl);
 
-        var rotateHint = el('div', 'gf-rotate', 'لف الموبايل أفقي عشان تشوف أوسع');
+        var rotateHint = el('div', 'gf-rotate', T('rotate'));
         ui.appendChild(rotateHint);
 
         /* ---------- state ---------- */
@@ -334,8 +425,21 @@
         var flash = 0;
         var best = 0;
         var boss = null;
+        var mode = 'level';          // level | endless
+        var worldRule = 0;           // 0 normal, 1 heavy gravity, 2 wind + moving obstacles
+        var wind = 0, windT = 0;
+        var endless = null;
+        var endingT = 0;
+        var endingShown = false;
 
         function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+        /* World 3 obstacles drift, so their band is read the same way by the collision
+           check and the drawing code. */
+        function obsH(o, tt) {
+            if (!o.mv) return o.h;
+            return o.h + Math.sin((tt - o.at) * o.mv.sp + o.mv.ph) * o.mv.amp;
+        }
 
         function measure() {
             var W = root.clientWidth || 1;
@@ -373,9 +477,13 @@
         function shipWorldX() { return worldX + SHIP_X * view.viewW; }
 
         function startLevel(w, i) {
+            mode = 'level';
+            endless = null;
             worldIdx = w;
             levelIndex = i;
             L = LEVELS[w * PER_WORLD + i];
+            worldRule = w;
+            windT = 0; wind = 0;
             measure();
             speed = (view.viewW / LOOK_AHEAD) * L.speed;
             worldX = 0; t = 0;
@@ -388,6 +496,15 @@
             var gi = (w * PER_WORLD + i) % FURS.length;
             ship.fur = FURS[gi];
             ship.accent = ACCENTS[gi];
+            if (w === 2) {
+                for (var mi = 0; mi < L.obs.length; mi++) {
+                    if (mi % 3 === 1) {
+                        L.obs[mi].mv = { amp: 0.055, sp: 2.1 + (mi % 4) * 0.25, ph: mi * 1.7 };
+                    } else if (L.obs[mi].mv) {
+                        delete L.obs[mi].mv;
+                    }
+                }
+            }
             stars = L.stars.map(function (st) { return { at: st.at, y: view.iy0 + st.y * view.ih, taken: false }; });
             boss = L.boss == null ? null : {
                 kind: L.boss, def: BOSSES[L.boss], hp: BOSSES[L.boss].hp, max: BOSSES[L.boss].hp,
@@ -403,12 +520,39 @@
             state = 'play';
             showPanel(null);
             hud.style.display = '';
-            hudLevel.textContent = 'العالم ' + (w + 1) + ' · ' + (i + 1);
-            hudName.textContent = L.boss == null ? WORLDS[w].name : BOSSES[L.boss].name;
+            hudLevel.textContent = T('world') + ' ' + (w + 1) + ' · ' + (i + 1);
+            hudName.textContent = L.boss == null ? wname(w) : bname(L.boss);
             hudStar.style.display = L.boss == null ? '' : 'none';
             updateHudStars();
             progress.current = { w: w, i: i };
             save();
+            if (i === 0) showToast(ruleText(w));
+            else toastEl.classList.remove('on');
+            fadeIn();
+            root.focus({ preventScroll: true });
+        }
+
+        function startEndless() {
+            mode = 'endless';
+            L = { dur: Infinity, speed: 1.34, obs: [], stars: [], boss: null };
+            worldIdx = 2;
+            levelIndex = PER_WORLD - 1;
+            boss = null;
+            measure();
+            speed = (view.viewW / LOOK_AHEAD) * L.speed;
+            worldX = 0; t = 0;
+            ship.y = floorY(); ship.vy = 0; ship.dir = 1; ship.on = 'f'; ship.angle = 0; ship.squash = 0;
+            ship.trail.length = 0; ship.phase = 0; ship.blink = 2.2; ship.happy = 0; ship.plat = 0;
+            ship.fur = FURS[34]; ship.accent = ACCENTS[34];
+            stars = [];
+            endless = { nextAt: 4.4 };
+            runT = 0; particles.length = 0; flipped = 0; flash = 0; deadAt = 0;
+            state = 'play';
+            showPanel(null);
+            hud.style.display = '';
+            hudLevel.textContent = T('endless');
+            hudName.textContent = fill('bestShort', { t: (progress.endless || 0).toFixed(1) });
+            hudStar.style.display = 'none';
             fadeIn();
             root.focus({ preventScroll: true });
         }
@@ -439,12 +583,72 @@
         }
 
         function refreshStart() {
+            endlessBtn.style.display = progress.endlessUnlocked ? '' : 'none';
             var cur = progress.current;
             if (cur && isUnlocked(cur.w, cur.i)) {
-                playBtn.textContent = 'كمّل · العالم ' + (cur.w + 1) + ' مستوى ' + (cur.i + 1);
+                playBtn.textContent = T('cont') + ' · ' + T('world') + ' ' + (cur.w + 1) + ' ' + T('level') + ' ' + (cur.i + 1);
             } else {
-                playBtn.textContent = 'ابدأ';
+                playBtn.textContent = T('start');
             }
+        }
+
+        var WORLD_RULES = [
+            ['دوس في أي مكان · الجاذبية بتتقلب', 'Tap anywhere · gravity flips'],
+            ['جاذبية تقيلة هنا · اقلب بدري شوية', 'Heavy gravity here · flip earlier'],
+            ['ريح بتميل القطة · وعقبات بتتحرك', 'Wind bends the cat · obstacles drift']
+        ];
+        function wname(i) { var w = WORLDS[i] || WORLDS[0]; return lang === 'ar' ? w.name : (w.en || w.name); }
+        function bname(i) { var b = BOSSES[i] || BOSSES[0]; return lang === 'ar' ? b.name : (b.en || b.name); }
+        function ruleText(i) { var r = WORLD_RULES[i] || ['', '']; return lang === 'ar' ? r[0] : r[1]; }
+
+        function showToast(txt) {
+            toastEl.textContent = txt;
+            toastEl.classList.add('on');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2800);
+        }
+
+        function applyLang() {
+            try {
+                document.documentElement.lang = lang;
+                document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+            } catch (e) { /* ignore */ }
+            root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+            root.classList.toggle('gf-en', lang === 'en');
+            var set = function (sel, txt) { var e = root.querySelector(sel); if (e) e.textContent = txt; };
+            set('.gf-kicker', T('kicker'));
+            set('.gf-title', T('title'));
+            set('.gf-sub', T('sub'));
+            set('.gf-hint', T('hint'));
+            set('.gf-h2-levels', T('levels'));
+            set('.gf-h2-dead', T('dead'));
+            set('.gf-h2-pause', T('pause'));
+            set('.gf-h2-end', T('endTitle'));
+            set('.gf-end-l1', T('endL1'));
+            set('.gf-end-l2', T('endL2'));
+            menuBtn.textContent = T('menu');
+            endlessBtn.textContent = T('endless');
+            levelsBtn.textContent = T('levels');
+            backBtn.textContent = T('back');
+            resumeBtn.textContent = T('resume');
+            retryBtn.textContent = T('retry');
+            menuFromPause.textContent = T('levels');
+            resetBtn.textContent = T('reset');
+            endlessBtn2.textContent = T('endless');
+            menuBtn2.textContent = T('menu');
+            rotateHint.textContent = T('rotate');
+            langBtn.textContent = T('langBtn');
+            langBtn2.textContent = T('langBtn');
+            deadLine.textContent = T('deadLine');
+            refreshStart();
+            if (state === 'levels') buildGrid();
+        }
+
+        function toggleLang() {
+            lang = lang === 'ar' ? 'en' : 'ar';
+            progress.lang = lang;
+            save();
+            applyLang();
         }
 
         function showPanel(which) {
@@ -453,6 +657,7 @@
             deadPanel.classList.toggle('on', which === 'dead');
             winPanel.classList.toggle('on', which === 'won');
             pausePanel.classList.toggle('on', which === 'paused');
+            endingPanel.classList.toggle('on', which === 'ending');
             if (which === 'menu') refreshStart();
             hud.style.display = which === 'play' || which === 'dead' ? '' : 'none';
             bossBar.classList.toggle('on', !!boss && (which === null || which === 'paused' || which === 'dead'));
@@ -485,7 +690,7 @@
                     for (var k = 0; k < 3; k++) row.appendChild(el('span', 'gf-star' + (st3[k] ? '' : ' off'), '★'));
                     b.appendChild(row);
                     var best = progress.best[keyOf(selWorld, i)];
-                    b.appendChild(el('small', null, locked ? 'مقفول' : (best ? best.toFixed(1) + 'ث' : '')));
+                    b.appendChild(el('small', null, locked ? T('locked') : (best ? best.toFixed(1) + T('sec') : '')));
                     b.addEventListener('click', function () {
                         if (locked) return;
                         startLevel(selWorld, i);
@@ -493,7 +698,7 @@
                     grid.appendChild(b);
                 })(i);
             }
-            worldName.textContent = WORLDS[selWorld].name + ' · ' + totalStars() + ' نجمة من ' + (PER_WORLD * 3 * WORLDS.length);
+            worldName.textContent = wname(selWorld) + ' · ' + totalStars() + ' ' + T('starsOf') + ' ' + (PER_WORLD * 3 * WORLDS.length);
         }
 
         function openMenu() {
@@ -726,7 +931,7 @@
 
         function tap() {
             if (state === 'play') flip();
-            else if (state === 'dead') { startLevel(worldIdx, levelIndex); }
+            else if (state === 'dead') { if (mode === 'endless') startEndless(); else startLevel(worldIdx, levelIndex); }
             else if (state === 'won') { afterWin(); }
         }
 
@@ -759,6 +964,11 @@
         });
         levelsBtn.addEventListener('click', openMenu);
         backBtn.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
+        endlessBtn.addEventListener('click', startEndless);
+        langBtn.addEventListener('click', toggleLang);
+        langBtn2.addEventListener('click', toggleLang);
+        endlessBtn2.addEventListener('click', startEndless);
+        menuBtn2.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
         menuBtn.addEventListener('click', function (e) { e.stopPropagation(); pauseGame(); });
         resumeBtn.addEventListener('click', function () { resumeGame(); });
         retryBtn.addEventListener('click', function () { startLevel(worldIdx, levelIndex); });
@@ -766,15 +976,15 @@
         resetBtn.addEventListener('click', function () {
             if (!resetBtn.dataset.armed) {
                 resetBtn.dataset.armed = '1';
-                resetBtn.textContent = 'متأكد؟ دوس تاني';
-                setTimeout(function () { resetBtn.dataset.armed = ''; resetBtn.textContent = 'إعادة من الأول'; }, 3200);
+                resetBtn.textContent = T('armed');
+                setTimeout(function () { resetBtn.dataset.armed = ''; resetBtn.textContent = T('reset'); }, 3200);
                 return;
             }
             progress = { v: 2, cleared: {}, stars: {}, best: {}, current: null, muted: progress.muted };
             save();
             selWorld = 0; worldIdx = 0; levelIndex = 0;
             resetBtn.dataset.armed = '';
-            resetBtn.textContent = 'إعادة من الأول';
+            resetBtn.textContent = T('reset');
             state = 'menu';
             showPanel('menu');
         });
@@ -788,8 +998,14 @@
                 // gravity
                 var d = ship.dir;
                 var dist = view.ih - shipH();
-                var g = (2 * dist) / (FLIP_TIME * FLIP_TIME);
+                var ft = FLIP_TIME * (worldRule === 1 ? 1.45 : 1);
+                var g = (2 * dist) / (ft * ft);
+                if (worldRule === 2) {
+                    windT += dt;
+                    wind = Math.sin(windT * 0.85) * 0.6 + Math.sin(windT * 0.33 + 1.1) * 0.4;
+                }
                 ship.vy += d * g * dt;
+                if (worldRule === 2 && !ship.on) ship.vy += wind * g * 0.34 * dt;
                 ship.y += ship.vy * dt;
 
                 if (d > 0 && ship.y >= floorY()) {
@@ -832,6 +1048,19 @@
                     }
                 }
 
+                if (mode === 'endless') {
+                    if (t > endless.nextAt - 2.0) {   // schedule ahead so the run is always readable
+                        var gap = Math.max(1.45, 2.7 - t * 0.011);
+                        var hh = Math.min(0.58, 0.42 + t * 0.0018);
+                        var sd = Math.random() < 0.5 ? 'c' : 'f';
+                        L.obs.push({ at: endless.nextAt, len: 0.85 + Math.random() * 0.45, side: sd, h: hh });
+                        if (t > 28 && Math.random() < 0.3) {
+                            L.obs.push({ at: endless.nextAt + gap * 0.5, len: 0.8, side: sd, h: hh });
+                        }
+                        endless.nextAt += gap;
+                        if (L.obs.length > 26) L.obs.splice(0, L.obs.length - 26);
+                    }
+                }
                 if (boss) {
                     updateBoss(dt);
                 } else {
@@ -840,8 +1069,9 @@
                 for (var i = 0; i < L.obs.length; i++) {
                     var o = L.obs[i];
                     if (t < o.at - halfT || t > o.at + o.len + halfT) continue;
-                    var top = o.side === 'c' ? view.iy0 : view.iy1 - o.h * view.ih;
-                    var bot = o.side === 'c' ? view.iy0 + o.h * view.ih : view.iy1;
+                    var ohNow = obsH(o, t);
+                    var top = o.side === 'c' ? view.iy0 : view.iy1 - ohNow * view.ih;
+                    var bot = o.side === 'c' ? view.iy0 + ohNow * view.ih : view.iy1;
                     var sh = shipH() / 2 * 0.86;
                     if (ship.y + sh > top && ship.y - sh < bot) { die(); break; }
                 }
@@ -856,6 +1086,19 @@
                 for (var j = 0; j < ship.trail.length; j++) ship.trail[j].a -= dt * 4.2;
             } else if (state === 'dead') {
                 deadAt += dt;
+            } else if (state === 'ending') {
+                endingT += dt;
+                ship.angle += (0 - ship.angle) * Math.min(1, dt * 9);
+                ship.phase += dt * 9;
+                if (Math.random() < dt * 5) {
+                    burst(worldX + Math.random() * view.viewW, view.iy0 + Math.random() * view.ih, 1, '#f2cf87', 0.6);
+                }
+                if (!endingShown && endingT > 2.1) {
+                    endingShown = true;
+                    endingPanel.classList.add('on');
+                    blip(660);
+                    setTimeout(function () { blip(990); }, 120);
+                }
             } else if (state === 'won') {
                 // settle upright for the celebration hop
                 ship.angle += (0 - ship.angle) * Math.min(1, dt * 9);
@@ -1075,6 +1318,14 @@
             flash = 1;
             burst(shipWorldX(), ship.y, 26, '#e88f6b', 0.9);
             sfxDeath();
+            if (mode === 'endless') {
+                var sc = Math.round(runT * 10) / 10;
+                var pb = progress.endless || 0;
+                if (sc > pb) { progress.endless = sc; save(); }
+                deadLine.textContent = fill('lasted', { s: sc.toFixed(1), b: Math.max(pb, sc).toFixed(1) });
+            } else {
+                deadLine.textContent = T('deadLine');
+            }
             deadPanel.classList.add('on');
             hud.style.display = '';
         }
@@ -1100,15 +1351,26 @@
             var nw = worldIdx, ni = levelIndex + 1;
             if (ni >= PER_WORLD) { nw = worldIdx + 1; ni = 0; }
             progress.current = nw < WORLDS.length ? { w: nw, i: ni } : null;
+            if (L.boss != null && worldIdx === WORLDS.length - 1 && levelIndex === PER_WORLD - 1) {
+                progress.endlessUnlocked = 1;
+                save();
+                state = 'ending';
+                endingT = 0;
+                endingShown = false;
+                hud.style.display = 'none';
+                boss = null;
+                showPanel(null);
+                return;
+            }
             save();
             updateHudStars();
             var worldDone = levelIndex + 1 >= PER_WORLD;
-            if (L.boss != null) winTitle.textContent = 'خلصت ' + BOSSES[L.boss].name;
+            if (L.boss != null) winTitle.textContent = fill('bossCleared', { b: bname(L.boss) });
             else winTitle.textContent = worldDone
-                ? (worldIdx + 1 < WORLDS.length ? 'خلصت ' + WORLDS[worldIdx].name : 'خلصت كل العالمات')
-                : 'خلصت المستوى ' + (levelIndex + 1);
-            var timeTxt = 'الوقت ' + now.toFixed(1) + 'ث' + (prevBest && prevBest < now ? ' · أفضل ' + prevBest.toFixed(1) + 'ث' : '');
-            winLine.textContent = got + ' من 3 نجوم · ' + timeTxt + ' — دوس للمتابعة';
+                ? (worldIdx + 1 < WORLDS.length ? fill('worldCleared', { w: wname(worldIdx) }) : T('allCleared'))
+                : fill('levelCleared', { n: levelIndex + 1 });
+            var timeTxt = fill('time', { t: now.toFixed(1) }) + (prevBest && prevBest < now ? ' · ' + fill('best', { t: prevBest.toFixed(1) }) : '');
+            winLine.textContent = fill('starsLine', { n: got, t: timeTxt });
             winPanel.classList.add('on');
             blip(660);
             setTimeout(function () { blip(990); }, 90);
@@ -1320,6 +1582,21 @@
                 ctx.fill();
             }
 
+            // wind streaks in world 3
+            if (worldRule === 2 && Math.abs(wind) > 0.22 && state === 'play') {
+                var wa = Math.min(1, (Math.abs(wind) - 0.22) * 2.2);
+                ctx.strokeStyle = 'rgba(210,220,255,' + (0.10 * wa).toFixed(3) + ')';
+                ctx.lineWidth = Math.max(1, 1.6 * s);
+                for (var wi2 = 0; wi2 < 9; wi2++) {
+                    var wy = view.iy0 + ((wi2 * 61 + (t * 190 * Math.sign(wind)) % view.ih) % view.ih);
+                    var wx0 = ((wi2 * 137 - worldX * 0.5) % view.viewW + view.viewW) % view.viewW;
+                    ctx.beginPath();
+                    ctx.moveTo(wx0 * s, wy * s);
+                    ctx.lineTo((wx0 + 26) * s, wy * s);
+                    ctx.stroke();
+                }
+            }
+
             // moving grid
             var step = 150;
             var first = Math.floor(worldX / step) * step;
@@ -1363,7 +1640,7 @@
             }
 
             // gate
-            var gxw = boss ? -999 : gateX() - worldX;
+            var gxw = (boss || mode === 'endless') ? -999 : gateX() - worldX;
             if (gxw > -40 && gxw < view.viewW + 60) {
                 var gxs = gxw * s;
                 ctx.fillStyle = withAlpha(ship.accent, 0.9);
@@ -1378,7 +1655,7 @@
                 var ox = (SHIP_X * view.viewW + speed * ob.at - worldX) * s;
                 var ow = speed * ob.len * s;
                 if (ox > W + 20 || ox + ow < -20) continue;
-                var oh = ob.h * view.ih * s;
+                var oh = obsH(ob, t) * view.ih * s;
                 var oy = ob.side === 'c' ? view.iy0 * s : view.iy1 * s - oh;
                 var og = ctx.createLinearGradient(0, oy, 0, oy + oh);
                 og.addColorStop(0, ob.side === 'c' ? PAL.blockA : PAL.blockB);
@@ -1429,10 +1706,10 @@
             if (boss && (state === 'play' || state === 'dead' || state === 'won' || state === 'paused')) drawBoss(s);
 
             // ceiling ledge: a soft accent strip under the paws, clipped to the tunnel
-            if (ship.plat > 0.01 && (state === 'play' || state === 'dead' || state === 'won')) {
+            if (ship.plat > 0.01 && (state === 'play' || state === 'dead' || state === 'won' || state === 'ending')) {
                 var pl = ship.plat;
                 var pw = shipW() * s * 1.6, ph2 = Math.max(3, view.ih * 0.022 * s);
-                var pxc = (state === 'won' ? view.W * 0.5 : SHIP_X * view.W);
+                var pxc = ((state === 'won' || state === 'ending') ? view.W * 0.5 : SHIP_X * view.W);
                 var pyc = ship.y * s + shipH() * s * 0.46;
                 ctx.save();
                 ctx.beginPath();
@@ -1452,21 +1729,23 @@
             }
 
             // the cat
-            if (state === 'play' || state === 'won' || state === 'dead') {
+            if (state === 'play' || state === 'won' || state === 'dead' || state === 'ending') {
                 var shw = shipW() * s, shh = shipH() * s;
                 var sq = 1 + ship.squash * 0.18;
                 var fade = state === 'dead' ? Math.max(0, 1 - deadAt / 0.7) : 1;
                 if (fade > 0.02) {
                     ctx.save();
                     ctx.globalAlpha = fade;
-                    var cx = state === 'won' ? view.W * 0.5 : SHIP_X * view.W;
+                    var cx = state === 'ending' ? view.W * 0.16 : state === 'won' ? view.W * 0.5 : SHIP_X * view.W;
                     var bob = state === 'play' ? Math.abs(Math.sin(ship.phase * 2.1)) * shh * 0.06 : 0;
                     if (state !== 'won') {
                         if (ship.on === 'c') bob -= shh * 0.20;
                         else if (ship.on === 'f') bob += shh * 0.10;
                     }
                     if (ship.happy > 0) bob += Math.sin((1 - ship.happy / 0.45) * Math.PI) * shh * 0.16;
-                    var cy = state === 'won' ? H * 0.44 - Math.abs(Math.sin(t * 6.5)) * shh * 0.42 : ship.y * s - bob;
+                    var cy = state === 'ending' ? H * 0.52 - Math.abs(Math.sin(t * 6.5)) * shh * 0.35
+                        : state === 'won' ? H * 0.44 - Math.abs(Math.sin(t * 6.5)) * shh * 0.42
+                        : ship.y * s - bob;
                     ctx.translate(cx, cy);
                     ctx.rotate(ship.angle + (state === 'dead' ? -0.3 : 0));
                     if (state === 'dead') ctx.scale(1.2, 0.74);
@@ -1513,7 +1792,7 @@
             last = now;
             if (dt > 0.05) dt = 0.05;
             if (dt <= 0) return;
-            if (state === 'play' || state === 'dead' || state === 'won' || state === 'menu' || state === 'levels') {
+            if (state === 'play' || state === 'dead' || state === 'won' || state === 'menu' || state === 'levels' || state === 'ending') {
                 update(dt);
                 draw();
             }
@@ -1540,6 +1819,7 @@
         window.addEventListener('blur', function () { if (state === 'play') pauseGame(); });
 
         measure();
+        applyLang();          // language is applied before the first frame is drawn
         showPanel('menu');
         buildGrid();
         hudLevel.textContent = '';
@@ -1579,6 +1859,18 @@
                     };
                 },
                 start: function (w, i) { startLevel(w || 0, i || 0); },
+                startEndless: function () { startEndless(); },
+                lang: function () { return lang; },
+                setLang: function (l) { lang = (l === 'en' ? 'en' : 'ar'); progress.lang = lang; save(); applyLang(); },
+                forceEnding: function () {
+                    worldIdx = 2; levelIndex = PER_WORLD - 1;
+                    L = LEVELS[2 * PER_WORLD + PER_WORLD - 1];
+                    progress.endlessUnlocked = 1; save();
+                    state = 'ending'; endingT = 0; endingShown = false;
+                    hud.style.display = 'none';
+                    showPanel(null);
+                },
+                mode: function () { return mode; },
                 progress: function () { return progress; },
                 unlockAll: function () {
                     for (var w = 0; w < WORLDS.length; w++) for (var i = 0; i < PER_WORLD; i++) progress.cleared[keyOf(w, i)] = 1;
