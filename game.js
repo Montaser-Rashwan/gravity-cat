@@ -91,6 +91,8 @@
         'touch-action:none;outline:none;isolation:isolate}',
         '.gf-root.gf-en{direction:ltr}',
         '.gf-root.gf-en .gf-hud{direction:ltr}',
+        '.gf-url{width:100%;max-width:420px;box-sizing:border-box;padding:9px 11px;border-radius:10px;',
+        'border:1px solid rgba(255,255,255,.18);background:rgba(10,16,22,.7);color:#dfe8f2;font-size:12px;direction:ltr}',
         '.gf-toast{position:absolute;left:50%;top:12%;transform:translateX(-50%);padding:7px 14px;border-radius:99px;',
         'background:rgba(12,18,26,.72);border:1px solid rgba(255,255,255,.14);color:#e9eef3;font-size:14px;',
         'opacity:0;transition:opacity .25s ease;pointer-events:none;z-index:4;white-space:nowrap}',
@@ -207,7 +209,8 @@
                 starsLine: '{n} من 3 نجوم · {t} — دوس للمتابعة', bestShort: 'أفضل {t}ث',
                 lasted: 'صمدت {s}ث · أفضل {b}ث',
                 endTitle: 'النهاية', endL1: 'قلب الجاذبية وصل لآخر العالمات.', endL2: 'شكرًا يا منتصِر على اللعب.',
-                langBtn: 'English'
+                langBtn: 'English', challenge: 'تحدي', chalLine: 'اكسر رقمه: {t}ث',
+                shareBtn: 'تحدي صاحبك', shareNote: 'انسخ الرابط وابعتهوله', startChallenge: 'ابدأ التحدي'
             },
             en: {
                 kicker: 'Three worlds · 36 levels', title: 'Gravity Flip',
@@ -223,7 +226,8 @@
                 starsLine: '{n} of 3 stars · {t} — tap to continue', bestShort: 'Best {t}s',
                 lasted: 'You lasted {s}s · best {b}s',
                 endTitle: 'The end', endL1: 'Gravity Flip reached the last world.', endL2: 'Thanks for playing, Montaser.',
-                langBtn: 'العربية'
+                langBtn: 'العربية', challenge: 'Challenge', chalLine: 'Beat their time: {t}s',
+                shareBtn: 'Challenge a friend', shareNote: 'Copy the link and send it', startChallenge: 'Start challenge'
             }
         };
         var AR_ZONES = { 'Africa/Cairo': 1, 'Africa/Alexandria': 1, 'Asia/Riyadh': 1, 'Asia/Dubai': 1, 'Asia/Amman': 1,
@@ -356,6 +360,9 @@
         var winLine = el('p', 'gf-line', '');
         winPanel.appendChild(winTitle);
         winPanel.appendChild(winLine);
+        var shareBtn = el('button', 'gf-btn gf-btn-ghost', T('shareBtn'));
+        shareBtn.type = 'button';
+        winPanel.appendChild(shareBtn);
         ui.appendChild(winPanel);
 
         /* ---------- pause ---------- */
@@ -399,6 +406,22 @@
         ui.appendChild(toastEl);
         var toastTimer = 0;
 
+        var chalPanel = el('div', 'gf-panel gf-chal');
+        chalPanel.appendChild(el('h2', 'gf-big gf-h2-chal', T('challenge')));
+        var chalLine = el('p', 'gf-line gf-chal-line', '');
+        chalPanel.appendChild(chalLine);
+        var chalUrl = el('input', 'gf-url');
+        chalUrl.type = 'text';
+        chalUrl.readOnly = true;
+        chalPanel.appendChild(chalUrl);
+        var chalStart = el('button', 'gf-btn', T('startChallenge'));
+        chalStart.type = 'button';
+        var chalBack = el('button', 'gf-btn gf-btn-ghost', T('menu'));
+        chalBack.type = 'button';
+        chalPanel.appendChild(chalStart);
+        chalPanel.appendChild(chalBack);
+        ui.appendChild(chalPanel);
+
         var fadeEl = el('div', 'gf-fade');
         ui.appendChild(fadeEl);
 
@@ -430,6 +453,7 @@
         var wind = 0, windT = 0;
         var ghostArr = null;         // best run of this level, 10 samples per second
         var ghostRec = [], ghostAcc = 0;
+        var challenge = null, challengeTarget = 0;
         var endless = null;
         var endingT = 0;
         var endingShown = false;
@@ -508,6 +532,11 @@
                 }
             }
             ghostArr = (progress.ghost && progress.ghost[keyOf(w, i)]) || null;
+            challengeTarget = 0;
+            if (challenge && challenge.w === w && challenge.i === i) {
+                if (challenge.ghost) ghostArr = challenge.ghost;
+                challengeTarget = challenge.best || 0;
+            }
             ghostRec = []; ghostAcc = 0;
             stars = L.stars.map(function (st) {
                 var d = Math.min(Math.min(st.y, 1 - st.y) * view.ih, shipH() * 0.9);
@@ -529,7 +558,9 @@
             showPanel(null);
             hud.style.display = '';
             hudLevel.textContent = T('world') + ' ' + (w + 1) + ' · ' + (i + 1);
-            hudName.textContent = L.boss == null ? wname(w) : bname(L.boss);
+            hudName.textContent = challengeTarget
+                ? fill('chalLine', { t: challengeTarget.toFixed(1) })
+                : (L.boss == null ? wname(w) : bname(L.boss));
             hudStar.style.display = L.boss == null ? '' : 'none';
             updateHudStars();
             progress.current = { w: w, i: i };
@@ -634,6 +665,9 @@
             set('.gf-h2-end', T('endTitle'));
             set('.gf-end-l1', T('endL1'));
             set('.gf-end-l2', T('endL2'));
+            set('.gf-h2-chal', T('challenge'));
+            chalStart.textContent = T('startChallenge');
+            chalBack.textContent = T('menu');
             menuBtn.textContent = T('menu');
             endlessBtn.textContent = T('endless');
             levelsBtn.textContent = T('levels');
@@ -659,6 +693,57 @@
             applyLang();
         }
 
+        function parseChallenge() {
+            try {
+                var q = String(location.search || '').replace(/^\?/, '');
+                if (!q) return null;
+                var parts = q.split('&'), o = {};
+                for (var i = 0; i < parts.length; i++) {
+                    var kv = parts[i].split('=');
+                    if (kv.length === 2) o[kv[0]] = decodeURIComponent(kv[1]);
+                }
+                if (!o.c) return null;
+                var m = /^([0-9])-([0-9]{1,2})$/.exec(o.c);
+                if (!m) return null;
+                var w = parseInt(m[1], 10), li = parseInt(m[2], 10);
+                if (!(w >= 0 && w < WORLDS.length) || !(li >= 0 && li < PER_WORLD)) return null;
+                var b = parseFloat(o.b);
+                if (!isFinite(b) || b <= 0 || b > 9999) b = 0;
+                var g = (typeof o.g === 'string' && o.g.length > 4 && o.g.length <= 1200) ? o.g : null;
+                return { w: w, i: li, best: b, ghost: g };
+            } catch (e) { return null; }
+        }
+
+        function challengeLink() {
+            var k = keyOf(worldIdx, levelIndex);
+            var best = progress.best[k] || 0;
+            var g = (progress.ghost && progress.ghost[k]) || '';
+            var base = location.origin + location.pathname;
+            return base + '?c=' + worldIdx + '-' + levelIndex + '&b=' + encodeURIComponent(best.toFixed(1)) +
+                (g ? '&g=' + encodeURIComponent(g) : '');
+        }
+
+        function openChallengePanel(mode2) {
+            chalUrl.value = '';
+            chalUrl.style.display = 'none';
+            if (mode2 === 'incoming' && challenge) {
+                chalLine.textContent = fill('chalLine', { t: challenge.best ? challenge.best.toFixed(1) : '—' });
+                chalStart.style.display = '';
+                state = 'challenge';
+            } else {
+                chalLine.textContent = T('shareNote');
+                chalUrl.value = challengeLink();
+                chalUrl.style.display = '';
+                chalStart.style.display = 'none';
+                state = 'challenge';
+            }
+            showPanel('challenge');
+            if (mode2 !== 'incoming') {
+                try { chalUrl.focus(); chalUrl.select(); } catch (e) { /* ignore */ }
+                try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(chalUrl.value); } catch (e) { /* ignore */ }
+            }
+        }
+
         function showPanel(which) {
             startPanel.classList.toggle('on', which === 'menu');
             levelPanel.classList.toggle('on', which === 'levels');
@@ -666,6 +751,7 @@
             winPanel.classList.toggle('on', which === 'won');
             pausePanel.classList.toggle('on', which === 'paused');
             endingPanel.classList.toggle('on', which === 'ending');
+            chalPanel.classList.toggle('on', which === 'challenge');
             if (which === 'menu') refreshStart();
             hud.style.display = which === 'play' || which === 'dead' ? '' : 'none';
             bossBar.classList.toggle('on', !!boss && (which === null || which === 'paused' || which === 'dead'));
@@ -979,6 +1065,12 @@
         backBtn.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
         endlessBtn.addEventListener('click', startEndless);
         langBtn.addEventListener('click', toggleLang);
+        shareBtn.addEventListener('click', function () { openChallengePanel('share'); });
+        chalStart.addEventListener('click', function () {
+            if (!challenge) { state = 'menu'; showPanel('menu'); return; }
+            startLevel(challenge.w, challenge.i);
+        });
+        chalBack.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
         langBtn2.addEventListener('click', toggleLang);
         endlessBtn2.addEventListener('click', startEndless);
         menuBtn2.addEventListener('click', function () { state = 'menu'; showPanel('menu'); });
@@ -1862,7 +1954,9 @@
 
         measure();
         applyLang();          // language is applied before the first frame is drawn
-        showPanel('menu');
+        challenge = parseChallenge();
+        if (challenge) openChallengePanel('incoming');
+        else showPanel('menu');
         buildGrid();
         hudLevel.textContent = '';
         hudName.textContent = '';
