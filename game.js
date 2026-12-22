@@ -274,6 +274,18 @@
         var store = options.store || defaultStore();
         var progress = store.load() || {};
 
+        /* Optional host hooks (the CrazyGames bridge). Every call is guarded: a hook
+           can never break the game, and with no hooks the standalone build runs as is. */
+        var hooks = options.hooks || null;
+        var sdkMuted = false;              // muted by the platform (muteAudio setting or an ad)
+        function H(name, arg) {
+            if (hooks && typeof hooks[name] === 'function') {
+                try { hooks[name](arg); return true; } catch (e) { /* ignore a broken hook */ }
+            }
+            return false;
+        }
+        function audioOff() { return !!progress.muted || sdkMuted; }
+
         /* ---------- language ---------- */
         var STR = {
             ar: {
@@ -755,6 +767,7 @@
             else toastEl.classList.remove('on');
             fadeIn();
             root.focus({ preventScroll: true });
+            H('play', { w: w, i: i, mode: 'level' });
         }
 
         function startEndless() {
@@ -780,6 +793,7 @@
             hudStar.style.display = 'none';
             fadeIn();
             root.focus({ preventScroll: true });
+            H('play', { mode: 'endless' });
         }
 
         function updateHudStars() {
@@ -797,6 +811,7 @@
             if (state !== 'play') return;
             state = 'paused';
             showPanel('paused');
+            H('stop');
         }
 
         function resumeGame() {
@@ -805,6 +820,7 @@
             showPanel(null);
             hud.style.display = '';
             last = 0;
+            H('play', { resumed: true });
         }
 
         function refreshStart() {
@@ -1285,7 +1301,7 @@
         }
 
         function ensureAudio() {
-            if (progress.muted) return null;
+            if (audioOff()) return null;
             try {
                 if (!actx) {
                     var AC = window.AudioContext || window.webkitAudioContext;
@@ -1501,7 +1517,7 @@
         }
 
         function blip(freq) {
-            if (progress.muted) return;
+            if (audioOff()) return;
             try {
                 if (!actx) {
                     var AC = window.AudioContext || window.webkitAudioContext;
@@ -1539,8 +1555,13 @@
 
         function afterWin() {
             if (dailyWon) { dailyWon = false; openDaily(); return; }
-            if (levelIndex + 1 < PER_WORLD) { startLevel(worldIdx, levelIndex + 1); return; }
-            openMenu(worldIdx + 1 < WORLDS.length ? worldIdx + 1 : worldIdx);
+            var next = function () {
+                if (levelIndex + 1 < PER_WORLD) { startLevel(worldIdx, levelIndex + 1); return; }
+                openMenu(worldIdx + 1 < WORLDS.length ? worldIdx + 1 : worldIdx);
+            };
+            /* between levels is the only place an ad may appear; without a host the
+               transition happens straight away */
+            if (!H('adbreak', next)) next();
         }
 
         var lastKeyAt = 0;
@@ -1964,6 +1985,7 @@
         function die() {
             if (state !== 'play') return;
             state = 'dead';
+            H('stop');
             deadAt = 0;
             flash = 1;
             burst(shipWorldX(), ship.y, 26, '#e88f6b', 0.9);
@@ -1989,6 +2011,7 @@
         function win() {
             if (state !== 'play') return;
             state = 'won';
+            H('stop');
             var k = keyOf(worldIdx, levelIndex);
             var got;
             if (L.boss != null) {
@@ -2031,6 +2054,7 @@
             if (L.boss != null && worldIdx === WORLDS.length - 1 && levelIndex === PER_WORLD - 1) {
                 progress.endlessUnlocked = 1;
                 save();
+                H('ending');
                 state = 'ending';
                 endingT = 0;
                 endingShown = false;
@@ -2041,6 +2065,8 @@
             }
             save();
             updateHudStars();
+            H('win', { w: worldIdx, i: levelIndex, stars: got, time: now, boss: L.boss != null,
+                daily: wasDaily, worldDone: levelIndex + 1 >= PER_WORLD });
             if (wasDaily) dailyWon = true;
             lastWin = {
                 daily: wasDaily, key: dailyKey, got: got, time: now.toFixed(1), nowVal: now, prevBest: prevBest,
@@ -2048,6 +2074,7 @@
                 worldDone: levelIndex + 1 >= PER_WORLD, lastWorld: worldIdx + 1 >= WORLDS.length
             };
             renderWin();
+
             winPanel.classList.add('on');
             blip(660);
             setTimeout(function () { blip(990); }, 90);
@@ -2640,6 +2667,21 @@
         raf = requestAnimationFrame(frame);
 
         return {
+            /* hooks for the host page (CrazyGames bridge) */
+            setSdkMuted: function (v) {
+                sdkMuted = !!v;
+                if (sdkMuted) {
+                    stopMusic();
+                    if (actx && actx.state === 'running') actx.suspend();
+                }
+            },
+            setLang: function (l) {
+                var nl = (l === 'en') ? 'en' : 'ar';
+                if (nl === lang) return;
+                lang = nl; progress.lang = lang; save(); applyLang();
+            },
+            langChosen: function () { return progress.lang === 'ar' || progress.lang === 'en'; },
+            progress: function () { return progress; },
             destroy: function () {
                 cancelAnimationFrame(raf);
                 window.removeEventListener('keydown', onKey);
